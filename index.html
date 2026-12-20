@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Lost</title>
+<meta name="claude:search" content="Signal Lost is a sci-fi crime thriller investigation game for a college fest, played by each team on one laptop. Teams fly to the dark ship Kestrel, search six 3D rooms for evidence with a UV torch, read suspects' pulse during their last statements, break the official story on a red-string evidence board, rebuild the timeline, accuse the culprit and send the rescue command. Organisers run it from a control panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="locked">
+
+<canvas id="space"></canvas>
+<div id="vignette"></div>
+<div id="scanlines"></div>
+<div id="flash"></div>
+
+<!-- BOOT -->
+<section id="boot" class="screen on">
+  <div class="boot-inner">
+    <div class="boot-mark">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="60" cy="60" r="38" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 60h22M78 60h22M60 20v22M60 78v22" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="6" fill="currentColor"/></svg>
+    </div>
+    <pre id="bootlog" aria-live="polite"></pre>
+    <div class="bar"><i id="bootbar"></i></div>
+    <button id="bootgo" class="btn big" hidden>Open the case file</button>
+    
+  </div>
+</section>
+
+<!-- LOGIN -->
+<section id="login" class="screen">
+  <header class="topline">
+    <span class="logo">Signal Lost</span>
+    <span class="dim">Earth Orbital Rescue Network · Europa 2087 · <a href="#control" class="orglink">Organisers</a></span>
+  </header>
+  <div class="login-wrap">
+    <div class="login-copy">
+      <h1>Five crew. One lie.<br><em>Find the truth.</em></h1>
+      <p>The Kestrel went dark. Someone wants you to blame the wrong person.</p>
+    </div>
+    <form id="loginform" class="panel glass" autocomplete="off">
+      <div class="panel-head"><span>Investigator access</span><span class="led"></span></div>
+      <label for="teamcode">Team code</label>
+      <input id="teamcode" name="teamcode" maxlength="8" placeholder="e.g. KES-07" spellcheck="false" required>
+      <label for="teamname">Station name</label>
+      <input id="teamname" name="teamname" maxlength="24" placeholder="e.g. Night Owls" spellcheck="false">
+      <button class="btn big" type="submit">Open the case</button>
+      <p class="tiny">Demo: any code works.</p>
+      <div id="scan" aria-hidden="true">
+        <div class="scan-ring"></div><div class="scan-line"></div>
+        <div id="scantext">Scanning crew biometrics</div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- SCROLL JOURNEY OVERLAYS -->
+<div id="journey" aria-hidden="true">
+  <nav id="rail">
+    <button data-p="0">Airlock</button>
+    <button data-p="0.22">Briefing</button>
+    <button data-p="0.52">Kestrel</button>
+    <button data-p="0.65">Crew</button>
+    <button data-p="0.78">Mission</button>
+    <button data-p="1">Dock</button>
+    <i id="railfill"></i>
+  </nav>
+  <div id="speed">
+    <span>Velocity</span><b id="vel">0.00</b><span>c</span>
+    <span>Range to Kestrel</span><b id="range">628 000 000</b><span>km</span>
+  </div>
+
+  <div id="jnav">
+    <button id="jback" class="btn ghost" aria-label="Back">◀ Back</button>
+    <span id="jstep">1 / 6</span>
+    <button id="jnext" class="btn big"><span id="jnextlabel">Open the airlock</span> ▶</button>
+  </div>
+
+  <div class="beat" data-in="0" data-out="0.05" id="b-air">
+    <p class="tag">Identity confirmed</p>
+    <h2>Welcome aboard, <span class="stname">Station 07</span>.</h2>
+    <p>Press Next to open the airlock.</p>
+  </div>
+
+  <div class="beat left" data-in="0.15" data-out="0.33" id="b-brief">
+    <p class="tag">Case file · Europa 2087</p>
+    <div class="lines">
+      <p>The <b>Kestrel</b> went dark.</p>
+      <p>Its log blames <b class="cy">one of the crew</b>.</p>
+      <p>Logs can lie.</p>
+    </div>
+  </div>
+
+  <div class="beat right" data-in="0.45" data-out="0.59" id="b-kestrel">
+    <p class="tag">Target acquired</p>
+    <h2>The Kestrel</h2>
+    <dl class="facts">
+      <div><dt>Crew</dt><dd>5</dd></div>
+      <div><dt>Silent for</dt><dd>3 yrs</dd></div>
+      <div><dt>Suspects</dt><dd>5</dd></div>
+      <div><dt>Status</dt><dd class="red">Crime scene</dd></div>
+    </dl>
+  </div>
+
+  <div class="beat wide" data-in="0.59" data-out="0.71" id="b-crew">
+    <p class="tag">The suspects</p>
+    <h2>Five crew. All asleep.</h2>
+    <div class="pods" id="pods"></div>
+  </div>
+
+  <div class="beat left" data-in="0.71" data-out="0.9" id="b-mission">
+    <p class="tag">The case · 2 hours</p>
+    <h2>Four acts. One truth.</h2>
+    <ol class="phases" id="phases"></ol>
+  </div>
+
+  <div class="beat" data-in="0.92" data-out="1.01" id="b-dock">
+    <p class="tag">Docked</p>
+    <h2>The scene is yours.</h2>
+    
+    <button id="enter" class="btn big">Board the Kestrel</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<section id="game" class="screen" aria-label="Investigation">
+  <header id="hud">
+    <div class="hud-l">
+      <span class="logo">Signal Lost</span>
+      <span class="station"><span class="stname">Station 07</span></span>
+      <span class="pill ok" id="livebadge" hidden>Live</span>
+    </div>
+    <nav id="acts">
+      <button data-view="scene" data-act="1"><i>1</i><span>Scene</span></button>
+      <button data-view="suspects" data-act="2"><i>2</i><span>Suspects</span></button>
+      <button data-view="board" data-act="3"><i>3</i><span>Board</span></button>
+      <button data-view="accuse" data-act="4"><i>4</i><span>Accuse</span></button>
+    </nav>
+    <div class="hud-r">
+      <div class="round"><span id="actname">Act 1</span><b id="clock">--:--</b></div>
+      <div class="score"><span>Score</span><b id="score">0</b></div>
+      <div class="score"><span>Rank</span><b id="rank">—</b></div>
+    </div>
+  </header>
+
+  <main id="views">
+    <section class="view on" id="v-scene">
+      <canvas id="shipcv"></canvas>
+      <div id="fade"></div>
+      <div id="roomname"></div>
+      <div id="tools">
+        <button id="uvbtn" class="tool" title="UV torch (T)"><svg viewBox="0 0 24 24"><path d="M9 2h6v5l-1 2v3h-4V9L9 7z M10 14h4v7h-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 4l2 2M20 4l-2 2M12 0v1" stroke="currentColor" stroke-width="1.6"/></svg><span>UV</span></button>
+        <button id="hintbtn" class="tool" title="Hint (−15)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Hint</span></button>
+      </div>
+      <button id="evbtn" class="evbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Evidence</span><b id="evcount">0/22</b></button>
+      <nav id="roomstrip"></nav>
+      <div id="hovertip" hidden></div>
+      <div class="uvtint"></div>
+    </section>
+    <section class="view" id="v-suspects"></section>
+    <section class="view" id="v-board"></section>
+    <section class="view" id="v-accuse"></section>
+  </main>
+
+  <aside id="evdrawer" class="glass"><div class="ev-head"><b>Evidence</b><button class="chip" data-closedrawer>Close</button></div><div class="ev-grid"></div></aside>
+
+  <aside id="gm" class="glass">
+    <button id="gmtoggle" class="chip">Demo</button>
+    <div id="gmbody" hidden>
+      <div class="row"><button class="chip" data-act="1">Act 1</button><button class="chip" data-act="2">Act 2</button><button class="chip" data-act="3">Act 3</button><button class="chip" data-act="4">Act 4</button></div>
+      <div class="row"><button class="chip" id="gmreset">Reset</button></div>
+    </div>
+  </aside>
+
+  <div id="pausedbar" hidden>Clock paused</div>
+  <div id="toast"></div>
+  <div id="modal" class="modal" hidden><div class="glass modal-in"></div></div>
+  <div id="cine" hidden></div>
+</section>
+
+<!-- MISSION CONTROL -->
+<section id="control" class="screen">
+  <form id="cc-pinform" class="cc-gate panel glass">
+    <div id="cc-gate">
+      <div class="panel-head"><span>Case Control</span><span class="led"></span></div>
+      <p>Organisers only.</p>
+      <label for="cc-pin">PIN</label>
+      <input id="cc-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <button class="btn big" style="width:100%;margin-top:1em">Unlock</button>
+      <p class="tiny" id="cc-pinerr" hidden style="color:var(--red)">Wrong PIN.</p>
+    </div>
+  </form>
+  <div id="cc" hidden>
+    <header class="cc-head">
+      <div><span class="logo">Case Control</span><span class="dim" id="cc-count">0 teams</span><span class="pill" id="cc-net">…</span></div>
+      <div class="cc-clockbox"><span id="cc-round">Not started</span><b id="cc-clock">35:00</b><span id="cc-status" class="pill warn">Paused</span></div>
+    </header>
+    <div class="cc-grid">
+      <section class="panel glass">
+        <div class="panel-head"><span>Acts</span></div>
+        <div class="row" id="cc-acts"></div>
+        <div class="row">
+          <button class="chip" id="cc-pause">Pause clock</button>
+          <button class="chip" data-time="-1">−1 min</button>
+          <button class="chip" data-time="1">+1 min</button>
+          <button class="chip" data-time="5">+5 min</button>
+          <button class="chip danger" id="cc-final">End the game</button>
+        </div>
+      </section>
+      <section class="panel glass">
+        <div class="panel-head"><span>Message every team</span></div>
+        <form id="cc-msgform" class="row">
+          <input id="cc-msg" maxlength="120" placeholder="Short message, e.g. 10 minutes left" autocomplete="off" style="flex:1">
+          <button class="btn">Send</button>
+        </form>
+        <div class="row"><button class="chip danger" id="cc-reset">Reset event</button></div>
+      </section>
+      <section class="panel glass cc-wide">
+        <div class="panel-head"><span>Teams</span></div>
+        <div class="scroll">
+          <table class="table cc-table">
+            <thead><tr><th>#</th><th>Stn</th><th>Team</th><th>Score</th><th>Evidence</th><th>Locks</th><th>Reads</th><th>Busts</th><th>Timeline</th><th>Accuse</th><th>Ending</th><th>Adjust</th></tr></thead>
+            <tbody id="cc-teams"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel glass cc-wide">
+        <div class="panel-head"><span>Log</span></div>
+        <ul id="cc-feed" class="feed cc-feed"></ul>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ENDING -->
+<section id="ending" class="screen">
+  <div class="end-in">
+    <p class="tag" id="endtag">Transmission result</p>
+    <h1 id="endtitle"></h1>
+    <p id="endtext" class="endtext"></p>
+    <p id="endsecret" class="endsecret"></p>
+    <div class="endscore"><span>Final score</span><b id="endscore">0</b></div>
+    <button id="endback" class="btn">Back to the bridge</button>
+  </div>
+</section>
+
+<noscript><p style="padding:2rem">Signal Lost needs JavaScript.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/net.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/data.js"></script>
+<script src="js/case.js"></script>
+<script src="js/answers.js"></script>
+<script src="js/ship.js"></script>
+<script src="js/investigate.js"></script>
+<script src="js/control.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
