@@ -2,7 +2,7 @@
 // watches every team's progress and adjusts scores. Broadcasts state to all team laptops.
 window.Control = (() => {
   const K = window.CASE, $ = id => document.getElementById(id);
-  const KEY = 'signal-lost-cc-v1', PIN = String((window.SL_CONFIG || {}).gmPin || '2087');
+  const KEY = 'nosignal-cc-v1', PIN = String((window.SL_CONFIG || {}).gmPin || '2087');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let S = null;
   const now = () => Date.now();
@@ -24,7 +24,7 @@ window.Control = (() => {
     pause() { if (S.paused) { S.roundEnd = now() + S.left; S.paused = false; feed('Clock resumed'); } else { S.left = left(); S.paused = true; feed('Clock paused'); } },
     time(ms) { if (S.paused) S.left = Math.max(0, S.left + ms); else S.roundEnd = Math.max(now(), S.roundEnd + ms); },
     msg(text) { if (!text.trim()) return; S.msg = { id: now(), text: text.trim().slice(0, 120) }; feed('Message: ' + S.msg.text); },
-    final() { S.final = true; S.paused = true; S.left = 0; feed('Game ended. Teams without a command get “Signal lost”.'); },
+    final() { S.final = true; S.paused = true; S.left = 0; feed('Game ended. Teams who haven’t found Meera get “No signal”.'); },
     reset() { S = fresh(); feed('Event reset'); }
   };
 
@@ -39,7 +39,7 @@ window.Control = (() => {
     $('cc-count').textContent = `${teams.length} team${teams.length === 1 ? '' : 's'}`;
     $('cc-teams').innerHTML = teams.length ? teams.map((t, i) => {
       const online = now() - (t.seen || 0) < 15000, st = String(t.station).padStart(2, '0');
-      return `<tr><td>${i + 1}</td><td><span class="on-dot ${online ? 'live' : ''}"></span>${st}</td><td>${esc(t.name)}</td><td class="num">${t.score}</td><td>${t.found}/22</td><td>${t.locks}/6</td><td>${t.sus}/5</td><td>${t.busts}/6</td><td>${t.tl ? '✓' : '·'}</td><td>${t.acc}/4</td><td>${t.ended ? esc(K.endings[t.ended].title) : t.attempts + ' tries'}</td>
+      return `<tr><td>${i + 1}</td><td><span class="on-dot ${online ? 'live' : ''}"></span>${st}</td><td>${esc(t.name)}</td><td class="num">${t.score}</td><td>${t.found}/${Object.keys(K.ev).length}</td><td>${t.locks}/7</td><td>${t.sus}/5</td><td>${t.busts}/6</td><td>${t.tl ? '✓' : '·'}</td><td>${t.acc}/4</td><td>${t.ended ? esc(K.endings[t.ended].title) : t.attempts + ' tries'}</td>
         <td class="acts"><input type="number" step="10" value="10" aria-label="Points" id="pts-${t.station}"><button class="chip" data-adj="${t.station}" data-sign="1">+</button><button class="chip" data-adj="${t.station}" data-sign="-1">−</button><button class="chip" data-relog="${t.station}">Reset login</button></td></tr>`;
     }).join('') : '<tr><td colspan="12" class="empty">No teams yet. Teams appear here once they log in.</td></tr>';
     $('cc-feed').innerHTML = S.feed.slice().reverse().map(f => `<li><time>${new Date(f.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>${esc(f.text)}</li>`).join('');

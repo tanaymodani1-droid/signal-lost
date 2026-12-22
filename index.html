@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>No Signal</title>
-<meta name="claude:search" content="Signal Lost is a sci-fi crime thriller investigation game for a college fest, played by each team on one laptop. Teams fly to the dark ship Kestrel, search six 3D rooms for evidence with a UV torch, read suspects' pulse during their last statements, break the official story on a red-string evidence board, rebuild the timeline, accuse the culprit and send the rescue command. Organisers run it from a control panel.">
+<meta name="claude:search" content="No Signal: Off Air is a realistic crime-thriller investigation game for a college fest, played by each team on one laptop. A TV news anchor vanishes after a 9 pm signal blackout. Teams search six 3D rooms of the Pulse 24 TV station, catch lies in suspect interviews, break the official story on an evidence board, accuse the culprit and find the anchor. Organisers run it from a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
 </head>
 <body class="locked">
 
-<canvas id="space"></canvas>
+<canvas id="bg"></canvas>
 <div id="vignette"></div>
 <div id="scanlines"></div>
 <div id="flash"></div>
@@ -20,13 +20,12 @@
 <!-- BOOT -->
 <section id="boot" class="screen on">
   <div class="boot-inner">
-    <div class="boot-mark">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6"/><circle cx="60" cy="60" r="38" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 60h22M78 60h22M60 20v22M60 78v22" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="6" fill="currentColor"/></svg>
+    <div class="boot-mark" aria-hidden="true">
+      <svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="66" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 84h40M60 72v12" stroke="currentColor" stroke-width="3"/><g opacity=".9"><rect x="14" y="14" width="13" height="50" fill="#c0c0c0"/><rect x="27" y="14" width="13" height="50" fill="#c0c000"/><rect x="40" y="14" width="13" height="50" fill="#00c0c0"/><rect x="53" y="14" width="13" height="50" fill="#00c000"/><rect x="66" y="14" width="13" height="50" fill="#c000c0"/><rect x="79" y="14" width="13" height="50" fill="#c00000"/><rect x="92" y="14" width="14" height="50" fill="#0000c0"/></g></svg>
     </div>
     <pre id="bootlog" aria-live="polite"></pre>
     <div class="bar"><i id="bootbar"></i></div>
     <button id="bootgo" class="btn big" hidden>Open the case file</button>
-    
   </div>
 </section>
 
@@ -34,96 +33,43 @@
 <section id="login" class="screen">
   <header class="topline">
     <span class="logo" data-title>No Signal</span>
-    <span class="dim">Earth Orbital Rescue Network · Europa 2087 · <a href="#control" class="orglink">Organisers</a></span>
+    <span class="dim">Pulse 24 · Mumbai · <a href="#control" class="orglink">Organisers</a></span>
   </header>
   <div class="login-wrap">
     <div class="login-copy">
-      <h1>Five crew. One lie.<br><em>Find the truth.</em></h1>
-      <p>The Kestrel went dark. Someone wants you to blame the wrong person.</p>
+      <p class="tag red-tag">Off Air</p>
+      <h1>9:07 pm. Every screen went black.<br><em>Then her chair was empty.</em></h1>
+      <p>Pulse 24’s star anchor read out her own disappearance on live TV. Five people were in the building. One of them is lying.</p>
     </div>
     <form id="loginform" class="panel glass" autocomplete="off">
       <div class="panel-head"><span>Investigator access</span><span class="led"></span></div>
       <label for="teamcode">Team code</label>
-      <input id="teamcode" name="teamcode" maxlength="8" placeholder="e.g. KES-07" spellcheck="false" required>
-      <label for="teamname">Station name</label>
+      <input id="teamcode" name="teamcode" maxlength="8" placeholder="e.g. NS-07" spellcheck="false" required>
+      <label for="teamname">Team name</label>
       <input id="teamname" name="teamname" maxlength="24" placeholder="e.g. Night Owls" spellcheck="false">
       <button class="btn big" type="submit">Open the case</button>
       <p class="tiny">Demo: any code works.</p>
       <div id="scan" aria-hidden="true">
         <div class="scan-ring"></div><div class="scan-line"></div>
-        <div id="scantext">Scanning crew biometrics</div>
+        <div id="scantext">Checking credentials</div>
       </div>
     </form>
   </div>
 </section>
 
-<!-- SCROLL JOURNEY OVERLAYS -->
-<div id="journey" aria-hidden="true">
-  <nav id="rail">
-    <button data-p="0">Airlock</button>
-    <button data-p="0.22">Briefing</button>
-    <button data-p="0.52">Kestrel</button>
-    <button data-p="0.65">Crew</button>
-    <button data-p="0.78">Mission</button>
-    <button data-p="1">Dock</button>
-    <i id="railfill"></i>
-  </nav>
-  <div id="speed">
-    <span>Velocity</span><b id="vel">0.00</b><span>c</span>
-    <span>Range to Kestrel</span><b id="range">628 000 000</b><span>km</span>
-  </div>
-
-  <div id="jnav">
-    <button id="jback" class="btn ghost" aria-label="Back">◀ Back</button>
-    <span id="jstep">1 / 6</span>
-    <button id="jnext" class="btn big"><span id="jnextlabel">Open the airlock</span> ▶</button>
-  </div>
-
-  <div class="beat" data-in="0" data-out="0.05" id="b-air">
-    <p class="tag">Identity confirmed</p>
-    <h2>Welcome aboard, <span class="stname">Station 07</span>.</h2>
-    <p>Press Next to open the airlock.</p>
-  </div>
-
-  <div class="beat left" data-in="0.15" data-out="0.33" id="b-brief">
-    <p class="tag">Case file · Europa 2087</p>
-    <div class="lines">
-      <p>The <b>Kestrel</b> went dark.</p>
-      <p>Its log blames <b class="cy">one of the crew</b>.</p>
-      <p>Logs can lie.</p>
-    </div>
-  </div>
-
-  <div class="beat right" data-in="0.45" data-out="0.59" id="b-kestrel">
-    <p class="tag">Target acquired</p>
-    <h2>The Kestrel</h2>
-    <dl class="facts">
-      <div><dt>Crew</dt><dd>5</dd></div>
-      <div><dt>Silent for</dt><dd>3 yrs</dd></div>
-      <div><dt>Suspects</dt><dd>5</dd></div>
-      <div><dt>Status</dt><dd class="red">Crime scene</dd></div>
-    </dl>
-  </div>
-
-  <div class="beat wide" data-in="0.59" data-out="0.71" id="b-crew">
-    <p class="tag">The suspects</p>
-    <h2>Five crew. All asleep.</h2>
-    <div class="pods" id="pods"></div>
-  </div>
-
-  <div class="beat left" data-in="0.71" data-out="0.9" id="b-mission">
-    <p class="tag">The case · 2 hours</p>
-    <h2>Four acts. One truth.</h2>
+<!-- OPENING BROADCAST -->
+<section id="intro" class="screen">
+  <canvas id="introcv"></canvas>
+  <div id="introcap"></div>
+  <div id="introcast" hidden>
+    <p class="tag">In the building tonight</p>
+    <h2>Five people. One of them took her.</h2>
+    <div class="cast" id="cast"></div>
     <ol class="phases" id="phases"></ol>
+    <button id="enter" class="btn big">Walk into Pulse 24</button>
   </div>
-
-  <div class="beat" data-in="0.92" data-out="1.01" id="b-dock">
-    <p class="tag">Docked</p>
-    <h2>The scene is yours.</h2>
-    
-    <button id="enter" class="btn big">Board the Kestrel</button>
-  </div>
-</div>
+  <button id="introskip" class="chip">Skip ▸</button>
+</section>
 
 <!-- GAME -->
 <section id="game" class="screen" aria-label="Investigation">
@@ -152,10 +98,10 @@
       <div id="fade"></div>
       <div id="roomname"></div>
       <div id="tools">
-        <button id="uvbtn" class="tool" title="UV torch (T)"><svg viewBox="0 0 24 24"><path d="M9 2h6v5l-1 2v3h-4V9L9 7z M10 14h4v7h-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 4l2 2M20 4l-2 2M12 0v1" stroke="currentColor" stroke-width="1.6"/></svg><span>UV</span></button>
+        <button id="uvbtn" class="tool" title="UV light (T)"><svg viewBox="0 0 24 24"><path d="M9 2h6v5l-1 2v3h-4V9L9 7z M10 14h4v7h-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 4l2 2M20 4l-2 2M12 0v1" stroke="currentColor" stroke-width="1.6"/></svg><span>UV</span></button>
         <button id="hintbtn" class="tool" title="Hint (−15)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Hint</span></button>
       </div>
-      <button id="evbtn" class="evbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Evidence</span><b id="evcount">0/22</b></button>
+      <button id="evbtn" class="evbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Evidence</span><b id="evcount">0/0</b></button>
       <nav id="roomstrip"></nav>
       <div id="hovertip" hidden></div>
       <div class="uvtint"></div>
@@ -181,7 +127,7 @@
   <div id="cine" hidden></div>
 </section>
 
-<!-- MISSION CONTROL -->
+<!-- CASE CONTROL -->
 <section id="control" class="screen">
   <form id="cc-pinform" class="cc-gate panel glass">
     <div id="cc-gate">
@@ -238,12 +184,12 @@
 <!-- ENDING -->
 <section id="ending" class="screen">
   <div class="end-in">
-    <p class="tag" id="endtag">Transmission result</p>
+    <p class="tag" id="endtag">Case result</p>
     <h1 id="endtitle"></h1>
     <p id="endtext" class="endtext"></p>
     <p id="endsecret" class="endsecret"></p>
     <div class="endscore"><span>Final score</span><b id="endscore">0</b></div>
-    <button id="endback" class="btn">Back to the bridge</button>
+    <button id="endback" class="btn">Back</button>
   </div>
 </section>
 
@@ -261,12 +207,11 @@
 <script src="/js/config.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/audio.js"></script>
-<script src="/js/scene.js"></script>
-<script src="/js/data.js"></script>
 <script src="/js/case.js"></script>
 <script src="/js/answers.js"></script>
 <script src="/js/ship.js"></script>
 <script src="/js/feed.js"></script>
+<script src="/js/intro.js"></script>
 <script src="/js/investigate.js"></script>
 <script src="/js/control.js"></script>
 <script src="/js/app.js"></script>

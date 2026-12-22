@@ -1,4 +1,4 @@
-// Inside the Kestrel: six explorable 3D rooms. Drag to look around, scroll to zoom, click things to inspect.
+// Pulse 24: six explorable 3D rooms of the TV station. Drag to look around, click things to inspect.
 // The UV torch (T) reveals hidden marks. Screens are live canvas textures drawn by CASE art functions.
 window.Ship = (() => {
   const T = THREE, K = window.CASE;
@@ -41,18 +41,48 @@ window.Ship = (() => {
 
   // ---------- materials ----------
   const M = {};
-  function mats(tint) {
-    M.wall = new T.MeshStandardMaterial({ map: tex(panelTex('#2a3139', '#11151a', 3), [2.5, 1]), roughness: 0.7, metalness: 0.35 });
-    M.wall2 = new T.MeshStandardMaterial({ map: tex(panelTex('#323942', '#14181d', 7), [1, 1]), roughness: 0.6, metalness: 0.45 });
-    M.floor = new T.MeshStandardMaterial({ map: tex(floorTex(), [6, 5]), roughness: 0.6, metalness: 0.45 });
-    M.ceil = new T.MeshStandardMaterial({ map: tex(panelTex('#1c2127', '#0b0d10', 5), [3, 2]), roughness: 0.8, metalness: 0.3 });
-    M.metal = new T.MeshStandardMaterial({ color: 0x59636e, roughness: 0.35, metalness: 0.85 });
-    M.dark = new T.MeshStandardMaterial({ color: 0x14181d, roughness: 0.5, metalness: 0.6 });
-    M.trim = new T.MeshStandardMaterial({ color: 0x0c0f12, roughness: 0.4, metalness: 0.7 });
-    M.orange = new T.MeshStandardMaterial({ color: 0xd8742e, roughness: 0.5, metalness: 0.3 });
-    M.glass = new T.MeshPhysicalMaterial({ color: 0x9fd8ff, roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.18 });
-    M.strip = new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(1.6), toneMapped: false });
+  // surfaces drawn on canvas: acoustic foam, plaster, wood, concrete, carpet, gloss
+  function surf(kind, base, seed = 1) {
+    const key = 's' + kind + base + seed; if (cache[key]) return cache[key];
+    const c = canvas(1024, 1024), g = c.getContext('2d'); let sd = seed * 7919; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    g.fillStyle = base; g.fillRect(0, 0, 1024, 1024);
+    if (kind === 'foam') { for (let y = 0; y < 1024; y += 64) for (let x = 0; x < 1024; x += 64) { const gr = g.createLinearGradient(x, y, x + 64, y + 64); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x + 32, y + 2); g.lineTo(x + 62, y + 32); g.lineTo(x + 32, y + 62); g.lineTo(x + 2, y + 32); g.fill(); } }
+    else if (kind === 'panel') { for (let x = 0; x < 1024; x += 256) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 4, 1024); g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x + 4, 0, 3, 1024); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 760, 1024, 6); }
+    else if (kind === 'wood') { for (let y = 0; y < 1024; y += 64) { g.fillStyle = `rgba(0,0,0,${0.08 + rnd() * 0.12})`; g.fillRect(0, y, 1024, 64); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, y, 1024, 2); const off = rnd() * 1024; g.fillRect(off, y, 2, 64); for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(0,0,0,${rnd() * 0.12})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); const yy = y + rnd() * 64; g.moveTo(0, yy); g.bezierCurveTo(300, yy + rnd() * 10 - 5, 700, yy + rnd() * 10 - 5, 1024, yy); g.stroke(); } } }
+    else if (kind === 'concrete') { for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? 255 : 0},${rnd() > 0.5 ? 255 : 0},${rnd() > 0.5 ? 255 : 0},${rnd() * 0.05})`; g.fillRect(rnd() * 1024, rnd() * 1024, 1 + rnd() * 5, 1 + rnd() * 5); } for (let y = 0; y < 1024; y += 512) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, y, 1024, 3); } for (let i = 0; i < 6; i++) { const gr = g.createRadialGradient(rnd() * 1024, rnd() * 1024, 10, rnd() * 1024, rnd() * 1024, 300); gr.addColorStop(0, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024); } }
+    else if (kind === 'carpet') { for (let i = 0; i < 30000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? 255 : 0},${rnd() > 0.5 ? 255 : 0},${rnd() > 0.5 ? 255 : 0},${rnd() * 0.06})`; g.fillRect(rnd() * 1024, rnd() * 1024, 2, 2); } for (let y = 0; y < 1024; y += 256) for (let x = 0; x < 1024; x += 256) { g.fillStyle = ((x + y) / 256) % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.04)'; g.fillRect(x, y, 256, 256); } }
+    else if (kind === 'tile') { for (let y = 0; y < 1024; y += 128) for (let x = 0; x < 1024; x += 128) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.05})`; g.fillRect(x + 2, y + 2, 124, 124); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y, 128, 2); g.fillRect(x, y, 2, 128); } }
+    else if (kind === 'gloss') { for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.02})`; g.fillRect(rnd() * 1024, rnd() * 1024, 2, 2); } }
+    else if (kind === 'ceilgrid') { for (let y = 0; y < 1024; y += 256) for (let x = 0; x < 1024; x += 256) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y, 256, 6); g.fillRect(x, y, 6, 256); for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x + rnd() * 256, y + rnd() * 256, 2, 2); } } }
+    if (kind !== 'gloss') { const gr = g.createLinearGradient(0, 0, 0, 1024); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024); }
+    return (cache[key] = c);
+  }
+  const STYLE = {
+    studio: { wall: ['foam', '#17181d', [6, 2]], floor: ['gloss', '#0b0c10', [4, 4], 0.22, 0.4], ceil: ['ceilgrid', '#0d0e12', [4, 3]], trim: 0x0a0b0e, lamps: 'truss', ribs: false },
+    pcr: { wall: ['panel', '#2a2d33', [3, 1]], floor: ['carpet', '#24262b', [4, 4], 0.95, 0], ceil: ['ceilgrid', '#2b2d31', [4, 3]], trim: 0x111316, lamps: 'panel', ribs: false },
+    makeup: { wall: ['panel', '#b8ab98', [3, 1]], floor: ['tile', '#8c7c66', [5, 4], 0.75, 0], ceil: ['ceilgrid', '#d9d3c8', [4, 3]], trim: 0x6d5f4e, lamps: 'panel', ribs: false },
+    edit: { wall: ['foam', '#1d1c24', [6, 2]], floor: ['carpet', '#22212a', [4, 4], 0.95, 0], ceil: ['ceilgrid', '#18181d', [4, 3]], trim: 0x0d0d11, lamps: 'panel', ribs: false },
+    office: { wall: ['wood', '#5b3c26', [2, 1]], floor: ['wood', '#4a3020', [3, 3], 0.5, 0], ceil: ['ceilgrid', '#d8d2c6', [4, 3]], trim: 0x2a1a10, lamps: 'panel', ribs: false },
+    archive: { wall: ['concrete', '#5d5f61', [2, 1]], floor: ['concrete', '#434445', [3, 3], 0.8, 0], ceil: ['concrete', '#3c3d3e', [2, 2]], trim: 0x2b2c2d, lamps: 'tube', ribs: true }
+  };
+  function mats(tint, st) {
+    M.wall = new T.MeshStandardMaterial({ map: tex(surf(st.wall[0], st.wall[1], 3), st.wall[2]), roughness: 0.92, metalness: 0.02 });
+    M.wall2 = M.wall;
+    M.floor = new T.MeshStandardMaterial({ map: tex(surf(st.floor[0], st.floor[1], 5), st.floor[2]), roughness: st.floor[3], metalness: st.floor[4] });
+    M.ceil = new T.MeshStandardMaterial({ map: tex(surf(st.ceil[0], st.ceil[1], 7), st.ceil[2]), roughness: 0.95, metalness: 0 });
+    M.metal = new T.MeshStandardMaterial({ color: 0x8a9099, roughness: 0.32, metalness: 0.85 });
+    M.dark = new T.MeshStandardMaterial({ color: 0x15171b, roughness: 0.55, metalness: 0.3 });
+    M.black = new T.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.35, metalness: 0.2 });
+    M.trim = new T.MeshStandardMaterial({ color: st.trim, roughness: 0.5, metalness: 0.4 });
+    M.orange = new T.MeshStandardMaterial({ color: 0xf2b544, roughness: 0.5, metalness: 0.2 });
+    M.white = new T.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.6, metalness: 0 });
+    M.wood = new T.MeshStandardMaterial({ map: tex(surf('wood', '#6a4529', 9), [1, 1]), roughness: 0.45, metalness: 0.05 });
+    M.fabric = new T.MeshStandardMaterial({ color: 0x23262d, roughness: 0.95, metalness: 0, envMapIntensity: 0.25 });
+    M.leather = new T.MeshStandardMaterial({ color: 0x17110e, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.35 });
+    M.glass = new T.MeshPhysicalMaterial({ color: 0xa8c8e0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16 });
+    M.strip = new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(1.4), toneMapped: false });
     M.red = new T.MeshBasicMaterial({ color: new T.Color(0xff2a3a).multiplyScalar(2.5), toneMapped: false });
+    M.lamp = new T.MeshBasicMaterial({ color: new T.Color(0xfff3dd).multiplyScalar(2.2), toneMapped: false });
   }
   const box = (w, h, d, m, x, y, z, parent = group) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
 
@@ -79,7 +109,7 @@ window.Ship = (() => {
 
   // ---------- room shell ----------
   function shell(def) {
-    const Wd = 10, D = 8, Hh = 3.4, z0 = -6, z1 = 2;
+    const st = def.st, Wd = 10, D = 8, Hh = 3.4, z0 = -6, z1 = 2;
     const floor = new T.Mesh(new T.PlaneGeometry(Wd, D), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, (z0 + z1) / 2); group.add(floor);
     const ceil = new T.Mesh(new T.PlaneGeometry(Wd, D), M.ceil); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, Hh, (z0 + z1) / 2); group.add(ceil);
     const wall = (w, x, z, ry, m = M.wall) => { const p = new T.Mesh(new T.PlaneGeometry(w, Hh), m); p.position.set(x, Hh / 2, z); p.rotation.y = ry; group.add(p); return p; };
@@ -88,52 +118,57 @@ window.Ship = (() => {
     const lintel = new T.Mesh(new T.PlaneGeometry(2.2, Hh - 2.7), M.wall2); lintel.position.set(0, 2.7 + (Hh - 2.7) / 2, z0); group.add(lintel);
     wall(D, -Wd / 2, (z0 + z1) / 2, Math.PI / 2); wall(D, Wd / 2, (z0 + z1) / 2, -Math.PI / 2); wall(Wd, 0, z1, Math.PI);
     // ribs and light strips
-    for (let z = z0 + 0.6; z < z1; z += 2.2) {
+    if (st.ribs) for (let z = z0 + 0.6; z < z1; z += 2.2) {
       box(0.18, Hh, 0.25, M.trim, -Wd / 2 + 0.09, Hh / 2, z); box(0.18, Hh, 0.25, M.trim, Wd / 2 - 0.09, Hh / 2, z);
       box(Wd, 0.16, 0.25, M.trim, 0, Hh - 0.08, z);
     }
-        box(0.04, 0.05, D - 0.4, M.strip, -Wd / 2 + 0.03, 0.06, (z0 + z1) / 2); box(0.04, 0.05, D - 0.4, M.strip, Wd / 2 - 0.03, 0.06, (z0 + z1) / 2);
+    // skirting boards
+    box(0.04, 0.12, D, M.trim, -Wd / 2 + 0.02, 0.06, (z0 + z1) / 2); box(0.04, 0.12, D, M.trim, Wd / 2 - 0.02, 0.06, (z0 + z1) / 2); box(3.9, 0.12, 0.04, M.trim, -3.05, 0.06, z0 + 0.02); box(3.9, 0.12, 0.04, M.trim, 3.05, 0.06, z0 + 0.02);
     // door frame + doors
     box(0.3, 2.8, 0.3, M.trim, -1.25, 1.4, z0 + 0.05); box(0.3, 2.8, 0.3, M.trim, 1.25, 1.4, z0 + 0.05); box(2.8, 0.3, 0.3, M.trim, 0, 2.8, z0 + 0.05);
     box(2.2, 0.03, 0.05, def.locked === false ? M.strip : M.red, 0, 2.62, z0 + 0.2);
-    const dm = new T.MeshStandardMaterial({ map: tex(panelTex('#3a424c', '#15191e', 11), [0.5, 1]), roughness: 0.45, metalness: 0.7 });
+    const dm = new T.MeshStandardMaterial({ map: tex(surf('panel', def.id === 'office' ? '#3b271a' : '#30343a', 11), [0.5, 1]), roughness: 0.5, metalness: def.id === 'office' ? 0.05 : 0.5 });
     const dl = box(1.1, 2.6, 0.12, dm, -0.55, 1.3, z0 - 0.02), dr = box(1.1, 2.6, 0.12, dm, 0.55, 1.3, z0 - 0.02);
-    [dl, dr].forEach(d => { box(0.9, 0.08, 0.02, M.orange, 0, 0.6, 0.07, d); box(0.9, 0.08, 0.02, M.orange, 0, -0.6, 0.07, d); });
+    [dl, dr].forEach((d, i) => { box(0.5, 0.9, 0.02, M.glass, 0, 0.45, 0.07, d); box(0.04, 0.3, 0.06, M.metal, i ? -0.45 : 0.45, -0.1, 0.09, d); });
+    box(0.6, 0.16, 0.03, M.lamp, 0, 2.98, z0 + 0.2); // exit sign
     // corridor beyond
     const beyond = new T.Mesh(new T.PlaneGeometry(2.2, 2.6), new T.MeshBasicMaterial({ map: tex((() => { const c = canvas(256, 256), q = c.getContext('2d'); const gr = q.createRadialGradient(128, 110, 10, 128, 128, 180); gr.addColorStop(0, '#' + new T.Color(def.tint).multiplyScalar(0.35).getHexString()); gr.addColorStop(1, '#020305'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256); q.fillStyle = 'rgba(255,255,255,.5)'; q.fillRect(118, 0, 20, 8); return c; })()) })); beyond.position.set(0, 1.3, z0 - 1.5); group.add(beyond);
     doorParts = { dl, dr, open: 0, target: 0, z0 };
     const hit = new T.Mesh(new T.PlaneGeometry(2.2, 2.6), new T.MeshBasicMaterial({ visible: false })); hit.position.set(0, 1.3, z0 + 0.15); hit.userData.hot = 'door'; group.add(hit); hots.push(hit);
     // conduits + cable trays along the side walls
     const pipeM = new T.MeshStandardMaterial({ color: 0x6b7680, roughness: 0.3, metalness: 0.9 });
-    [-1, 1].forEach(sd => {
+    if (st.ribs) [-1, 1].forEach(sd => {
       [2.95, 3.08].forEach((y, i) => { const p = new T.Mesh(new T.CylinderGeometry(0.045 + i * 0.02, 0.045 + i * 0.02, D, 14), pipeM); p.rotation.x = Math.PI / 2; p.position.set(sd * (Wd / 2 - 0.18 - i * 0.14), y, (z0 + z1) / 2); group.add(p); });
       box(0.05, 0.12, D, M.trim, sd * (Wd / 2 - 0.06), 0.55, (z0 + z1) / 2);
       for (let z = z0 + 1.2; z < z1; z += 2.2) { const v = box(0.03, 0.34, 0.6, M.dark, sd * (Wd / 2 - 0.02), 0.42, z); for (let k = 0; k < 5; k++) box(0.035, 0.025, 0.52, M.trim, 0, -0.12 + k * 0.06, 0, v); }
     });
     // recessed ceiling lamps: real shadows + light shafts
-    const lampM = new T.MeshBasicMaterial({ color: new T.Color(0xdff2ff).lerp(new T.Color(def.tint), 0.35).multiplyScalar(2.4), toneMapped: false });
+    const lampM = new T.MeshBasicMaterial({ color: new T.Color(0xfff4e2).lerp(new T.Color(def.tint), 0.25).multiplyScalar(2.4), toneMapped: false });
     S.lamps = [];
     [[-2.2, -1.2], [2.2, -3.6]].forEach(([lx, lz], i) => {
-      box(1.3, 0.08, 0.7, M.trim, lx, Hh - 0.03, lz); const pane = box(1.1, 0.02, 0.5, lampM.clone(), lx, Hh - 0.075, lz);
-      const sp = new T.SpotLight(new T.Color(0xeef6ff).lerp(new T.Color(def.tint), 0.4), 7, 9, 0.95, 0.65, 1.6);
+      let pane;
+      if (st.lamps === 'truss') { box(0.08, 0.08, 6, M.metal, lx, Hh - 0.35, -2); const can = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, 0.36, 18), M.black); can.position.set(lx, Hh - 0.6, lz); can.rotation.x = 0.5; group.add(can); pane = new T.Mesh(new T.CircleGeometry(0.15, 18), lampM.clone()); pane.position.set(lx, Hh - 0.78, lz + 0.1); pane.rotation.x = Math.PI / 2 + 0.5; group.add(pane); }
+      else if (st.lamps === 'tube') { box(0.25, 0.08, 1.6, M.trim, lx, Hh - 0.1, lz); pane = box(0.08, 0.05, 1.5, lampM.clone(), lx, Hh - 0.16, lz); }
+      else { box(1.3, 0.06, 0.7, M.trim, lx, Hh - 0.03, lz); pane = box(1.1, 0.02, 0.5, lampM.clone(), lx, Hh - 0.065, lz); }
+      const sp = new T.SpotLight(new T.Color(0xfff4e2).lerp(new T.Color(def.tint), 0.3), def.lampK || 7, 9, 0.95, 0.65, 1.6);
       sp.position.set(lx, Hh - 0.12, lz); sp.target.position.set(lx * 0.6, 0, lz + 0.2); group.add(sp, sp.target);
       sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004; sp.shadow.radius = 3; sp.shadow.camera.near = 0.2; sp.shadow.camera.far = 10;
       const shaft = new T.Mesh(new T.CylinderGeometry(0.45, 1.7, Hh - 0.1, 32, 1, true), shaftMat(def.tint)); shaft.position.set(lx, (Hh - 0.1) / 2, lz); group.add(shaft);
-      S.lamps.push({ sp, pane, shaft, base: 7, flick: i === 1 });
+      S.lamps.push({ sp, pane, shaft, base: def.lampK || 7, flick: i === 1 });
     });
-    anims.push(t => { const L = S.lamps[1]; if (!L) return; const k = (Math.sin(t * 1.3) > 0.985 || (t % 9) < 0.12) ? 0.15 + Math.random() * 0.4 : 1; L.sp.intensity = L.base * k; L.pane.material.color.copy(lampM.color).multiplyScalar(k); L.shaft.material.uniforms.k.value = k; });
-    group.add(new T.HemisphereLight(0x9fb6cc, 0x0d0f13, 0.42));
+    anims.push(t => { const L = S.lamps[1]; if (!L || !def.flicker) return; const k = (Math.sin(t * 1.3) > 0.985 || (t % 9) < 0.12) ? 0.15 + Math.random() * 0.4 : 1; L.sp.intensity = L.base * k; L.pane.material.color.copy(lampM.color).multiplyScalar(k); L.shaft.material.uniforms.k.value = k; });
+    group.add(new T.HemisphereLight(0xdfe6ee, 0x15120e, def.hemi || 0.42));
     const fill = new T.PointLight(0xdfe8f0, 0.35, 7, 1.5); fill.position.set(0, 2.4, 1.4); group.add(fill);
-    const wash = new T.SpotLight(def.tint, 3.2, 12, 0.75, 0.8, 1.2); wash.position.set(0, 3.2, 0.8); wash.target.position.set(0, 1.2, -6); group.add(wash, wash.target);
+    const wash = new T.SpotLight(def.tint, def.washK || 3.2, 12, 0.75, 0.8, 1.2); wash.position.set(0, 3.2, 0.8); wash.target.position.set(0, 1.2, -6); group.add(wash, wash.target);
     const washL = new T.SpotLight(def.tint, 1.6, 10, 0.9, 0.9, 1.2); washL.position.set(0, 3.2, -2); washL.target.position.set(-5, 1.2, -2); group.add(washL, washL.target);
     const washR = washL.clone(); washR.target = new T.Object3D(); washR.target.position.set(5, 1.2, -2); group.add(washR, washR.target);
     const em = new T.PointLight(0xff2a3a, 0.0, 5, 2); em.position.set(0, 3.2, -5.6); group.add(em);
-    anims.push(t => { em.intensity = 0.5 + Math.sin(t * 2.4) * 0.45; });
-    const beacon = box(0.25, 0.12, 0.12, M.red, 0, 3.05, z0 + 0.2); anims.push(t => { beacon.material.color.setScalar(1).multiply(new T.Color(0xff2a3a)).multiplyScalar(1 + 2 * Math.max(0, Math.sin(t * 2.4))); });
+    em.visible = false;
+    
     // quarantine tape across the near corner
-    tape(-4.95, 0.95, 0.6, -2.6, 1.25, 1.95); tape(4.95, 1.1, 0.2, 2.9, 0.85, 1.95);
+    if (def.tape) { tape(-4.95, 0.95, 0.6, -2.6, 1.25, 1.95); tape(4.95, 1.1, 0.2, 2.9, 0.85, 1.95); }
     // drifting dust in the light
-    const n = 220, pos = new Float32Array(n * 3), sp0 = []; for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 9; pos[i * 3 + 1] = Math.random() * 3.2; pos[i * 3 + 2] = -6 + Math.random() * 8; sp0.push(Math.random()); }
+    const n = def.dust || 120, pos = new Float32Array(n * 3), sp0 = []; for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 9; pos[i * 3 + 1] = Math.random() * 3.2; pos[i * 3 + 2] = -6 + Math.random() * 8; sp0.push(Math.random()); }
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3));
     const dust = new T.Points(pg, new T.PointsMaterial({ size: 0.035, map: softDot(), color: 0xcfe0f0, transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true })); group.add(dust);
     anims.push((t, dt) => { for (let i = 0; i < n; i++) { pos[i * 3 + 1] += dt * (0.02 + sp0[i] * 0.03); pos[i * 3] += Math.sin(t * 0.3 + i) * dt * 0.02; if (pos[i * 3 + 1] > 3.3) pos[i * 3 + 1] = 0.05; } pg.attributes.position.needsUpdate = true; });
@@ -149,12 +184,12 @@ window.Ship = (() => {
     const t = new T.CanvasTexture(c); t.__keep = true; return (cache.dotT = t);
   }
   function tape(x1, y1, z1, x2, y2, z2) {
-    if (!cache.tape) { const c = canvas(1024, 64), g = c.getContext('2d'); g.fillStyle = '#f2c230'; g.fillRect(0, 0, 1024, 64); g.fillStyle = '#111'; g.font = '800 30px Arial'; for (let x = 0; x < 1024; x += 512) g.fillText('QUARANTINE · DO NOT CROSS', x + 40, 43); cache.tape = c; }
+    if (!cache.tape) { const c = canvas(1024, 64), g = c.getContext('2d'); g.fillStyle = '#f2c230'; g.fillRect(0, 0, 1024, 64); g.fillStyle = '#111'; g.font = '800 30px Arial'; for (let x = 0; x < 1024; x += 512) g.fillText('POLICE LINE · DO NOT CROSS', x + 40, 43); cache.tape = c; }
     const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), L = a.distanceTo(b);
     const t = tex(cache.tape, [Math.max(1, L / 2.6), 1]); const m = new T.Mesh(new T.PlaneGeometry(L, 0.09), new T.MeshStandardMaterial({ map: t, roughness: 0.6, side: T.DoubleSide }));
     m.position.copy(a).lerp(b, 0.5); m.lookAt(b); m.rotateY(Math.PI / 2); group.add(m); m.userData.noShadowCast = true;
   }
-  function lockPanel(id, x, y, z, color = 0x7fe7ff) {
+  function lockPanel(id, x, y, z, color = 0xf2b544) {
     const g = new T.Group(); g.position.set(x, y, z); group.add(g);
     const b = box(0.36, 0.5, 0.08, M.dark, 0, 0, 0, g); b.userData.hot = 'lock:' + id;
     const s = new T.Mesh(new T.PlaneGeometry(0.26, 0.3), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(1.6), toneMapped: false })); s.position.set(0, 0.04, 0.045); s.userData.hot = 'lock:' + id; g.add(s);
@@ -173,160 +208,201 @@ window.Ship = (() => {
   const hotify = (obj, id) => { obj.traverse(o => { if (o.isMesh) { o.userData.hot = id; hots.push(o); } }); };
 
   // ---------- props ----------
-  function console_(x, z, ry, w = 1.6) {
+  function desk(x, z, w, d, ry = 0, mat = M.wood, h = 0.76) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
-    box(w, 0.9, 0.7, M.dark, 0, 0.45, 0, g); box(w, 0.06, 0.8, M.metal, 0, 0.93, 0.02, g);
-    for (let i = 0; i < 8; i++) { const k = box(0.06, 0.02, 0.04, new T.MeshBasicMaterial({ color: new T.Color([0x7fe7ff, 0xffb36b, 0x6dffb0][i % 3]).multiplyScalar(2), toneMapped: false }), -w / 2 + 0.2 + i * (w - 0.4) / 7, 0.97, 0.2, g); }
+    box(w, 0.05, d, mat, 0, h, 0, g); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, h, 0.05, M.metal, a * (w / 2 - 0.06), h / 2, b * (d / 2 - 0.06), g));
+    box(w - 0.1, 0.4, 0.03, M.dark, 0, h - 0.25, -d / 2 + 0.05, g);
     return g;
   }
-  function chair(x, z, ry) { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); box(0.06, 0.45, 0.06, M.metal, 0, 0.22, 0, g); box(0.55, 0.1, 0.55, M.dark, 0, 0.5, 0, g); box(0.55, 0.7, 0.1, M.dark, 0, 0.9, 0.25, g); box(0.6, 0.06, 0.6, M.orange, 0, 0.56, 0, g); return g; }
-  function crate(x, y, z, s = 0.8, ry = 0) { const c = box(s, s, s, new T.MeshStandardMaterial({ map: tex(panelTex('#4d4a3e', '#2a281f', Math.floor(x * 10 + z))), roughness: 0.8, metalness: 0.2 }), x, y + s / 2, z); c.rotation.y = ry; box(s * 1.01, s * 0.12, s * 1.01, M.orange, 0, s * 0.3, 0, c); return c; }
-  function pod(x, z, ry, c) {
+  function chair(x, z, ry, mat = M.fabric) {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
-    box(0.9, 0.25, 2.1, M.dark, 0, 0.12, 0, g);
-    const shellM = new T.MeshStandardMaterial({ color: 0x8f9ba4, roughness: 0.3, metalness: 0.7 });
-    const body = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 1.9, 24, 1, false, 0, Math.PI), shellM); body.rotation.z = Math.PI / 2; body.rotation.y = Math.PI / 2; body.position.set(0, 0.45, 0); g.add(body);
-    const lid = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 1.7, 24, 1, true, Math.PI, Math.PI), new T.MeshPhysicalMaterial({ color: 0xbfe9ff, roughness: 0.1, transparent: true, opacity: 0.35, metalness: 0.1 })); lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2; lid.position.set(0, 0.47, 0); g.add(lid);
-    const frost = new T.Mesh(new T.CylinderGeometry(0.39, 0.39, 1.68, 24, 1, true, Math.PI, Math.PI), new T.MeshBasicMaterial({ color: new T.Color(0x9fe6ff).multiplyScalar(0.9), transparent: true, opacity: 0.18, toneMapped: false })); frost.rotation.copy(lid.rotation); frost.position.copy(lid.position); g.add(frost);
-    const sleeper = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 1.4, 12), new T.MeshStandardMaterial({ color: new T.Color().setHSL(c.hue / 360, 0.25, 0.45), roughness: 0.7 }));
-    sleeper.rotation.x = Math.PI / 2; sleeper.position.set(0, 0.45, 0.05); g.add(sleeper);
-    const light = new T.Mesh(new T.CircleGeometry(0.06, 20), new T.MeshBasicMaterial({ color: new T.Color(0x6dffb0).multiplyScalar(2.5), toneMapped: false })); light.position.set(0.36, 0.3, 1.06); g.add(light);
-    const plate = new T.Mesh(new T.PlaneGeometry(0.5, 0.16), new T.MeshBasicMaterial({ map: tex((() => { const cv = canvas(256, 80), q = cv.getContext('2d'); q.fillStyle = '#0a1016'; q.fillRect(0, 0, 256, 80); K.txt(q, `POD ${c.pod} · ${c.short.toUpperCase()}`, 128, 40, 30, '#bff4ff', K.F.h, 'center', 600); return cv; })()), toneMapped: false })); plate.position.set(-0.12, 0.3, 1.06); g.add(plate);
-    return { g, light };
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; box(0.3, 0.03, 0.04, M.metal, Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15, g).rotation.y = -a; }
+    box(0.05, 0.42, 0.05, M.metal, 0, 0.26, 0, g);
+    const seat = box(0.5, 0.08, 0.48, mat, 0, 0.48, 0, g); const back = box(0.48, 0.55, 0.06, mat, 0, 0.82, 0.23, g); back.rotation.x = -0.1;
+    return g;
   }
+  function monitor(id, w, h, x, y, z, ry, opt = {}) {
+    const g = screen(id, w, h, x, y, z, ry, Object.assign({ glow: true }, opt));
+    if (opt.stand) { box(0.05, opt.stand, 0.05, M.dark, 0, -h / 2 - opt.stand / 2, -0.06, g); box(0.25, 0.02, 0.18, M.dark, 0, -h / 2 - opt.stand, -0.06, g); }
+    return g;
+  }
+  function paperOn(id, w, h, x, y, z, ry) { return screen(id, w, h, x, y, z, ry, { hot: 'ev:' + id, art: K.ev[id].art, glow: false, k: 0.95, res: 400 }); }
+  function shelf(x, z, ry, len = 3, seed = 1) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
+    for (let i = 0; i < 5; i++) box(len, 0.03, 0.5, M.metal, 0, 0.15 + i * 0.5, 0, g);
+    [-1, 1].forEach(a => [-1, 1].forEach(b => box(0.04, 2.4, 0.04, M.metal, a * len / 2, 1.2, b * 0.23, g)));
+    let r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    const cols = [0x1d1f24, 0x2a2622, 0x3a3428, 0x1f2a2c, 0x5a4a32];
+    for (let i = 0; i < 4; i++) { let px = -len / 2 + 0.05; while (px < len / 2 - 0.2) { const bw = 0.09 + rnd() * 0.05; if (rnd() > 0.12) box(bw, 0.24 + rnd() * 0.08, 0.36, new T.MeshStandardMaterial({ color: cols[Math.floor(rnd() * 5)], roughness: 0.8 }), px + bw / 2, 0.3 + i * 0.5, 0, g); px += bw + 0.01; } }
+    return g;
+  }
+  function plant(x, z, s = 1) { const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); group.add(g); const pot = new T.Mesh(new T.CylinderGeometry(0.2, 0.15, 0.4, 16), M.dark); pot.position.y = 0.2; g.add(pot); const lm = new T.MeshStandardMaterial({ color: 0x2f5a32, roughness: 0.8 }); for (let i = 0; i < 9; i++) { const l = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), lm); l.scale.set(0.6, 1.6, 0.25); l.position.set(Math.cos(i) * 0.12, 0.6 + (i % 3) * 0.12, Math.sin(i) * 0.12); l.rotation.set(Math.sin(i) * 0.6, i, Math.cos(i) * 0.5); g.add(l); } return g; }
+  function sofa(x, z, ry, mat = M.leather) { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); box(2, 0.4, 0.85, mat, 0, 0.25, 0, g); box(2, 0.5, 0.2, mat, 0, 0.7, 0.33, g); box(0.2, 0.55, 0.85, mat, -0.95, 0.4, 0, g); box(0.2, 0.55, 0.85, mat, 0.95, 0.4, 0, g); return g; }
+  function studioCam(x, z, ry) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const leg = box(0.04, 1.2, 0.04, M.metal, Math.cos(a) * 0.3, 0.55, Math.sin(a) * 0.3, g); leg.rotation.z = Math.cos(a) * 0.25; leg.rotation.x = -Math.sin(a) * 0.25; }
+    box(0.08, 0.5, 0.08, M.metal, 0, 1.2, 0, g); const body = box(0.34, 0.32, 0.6, M.black, 0, 1.55, 0, g);
+    const lens = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.3, 18), M.black); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.55, -0.42); g.add(lens);
+    box(0.5, 0.38, 0.03, M.glass, 0, 1.55, -0.6, g); // teleprompter glass
+    const tally = box(0.06, 0.04, 0.02, M.red, 0.12, 1.74, -0.29, g); tally.visible = false;
+    return g;
+  }
+  function papersPile(x, y, z, ry) { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; group.add(g); for (let i = 0; i < 4; i++) box(0.22, 0.004, 0.3, M.white, (i % 2) * 0.02, i * 0.005, i * 0.01, g).rotation.y = i * 0.1; return g; }
 
-  // ---------- per-room builds ----------
+  // ---------- the six rooms ----------
   const B = {
-    airlock() {
-      // suits on the right wall
-      for (let i = 0; i < 3; i++) { const z = -4.2 + i * 1.3; const s = new T.Group(); s.position.set(4.55, 0, z); group.add(s);
-        box(0.5, 0.8, 0.35, M.orange, 0, 1.25, 0, s); const helm = new T.Mesh(new T.SphereGeometry(0.2, 20, 16), new T.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.3, metalness: 0.2 })); helm.position.set(0, 1.85, 0); s.add(helm);
-        const visor = new T.Mesh(new T.SphereGeometry(0.15, 20, 16, -Math.PI / 2, Math.PI), new T.MeshStandardMaterial({ color: 0x2a2010, roughness: 0.05, metalness: 1 })); visor.position.set(-0.08, 1.86, 0); visor.rotation.y = -Math.PI / 2; s.add(visor);
-        box(0.18, 0.75, 0.2, M.orange, 0, 0.55, 0.12, s); box(0.18, 0.75, 0.2, M.orange, 0, 0.55, -0.12, s); }
-      box(0.5, 0.45, 2.6, M.dark, -4.5, 0.22, -2.4); // bench
-      screen('clock', 1.5, 0.6, -3, 2.2, -5.96, 0, { hot: 'ev:clock', art: K.ev.clock.art, light: 0xff3b3b, k: 1.4 });
-      decal((g, w, h) => drawLogo(g, w, h), 1.3, 1.3, -4.95, 1.9, -3.0, Math.PI / 2, { hot: 'clue:logo', k: 1.4 });
-      decal((g, w, h) => { K.txt(g, 'AIRLOCK 1', w / 2, h / 2, h * 0.5, '#f0a868', K.F.h, 'center', 700); }, 1.4, 0.3, 3, 2.75, -5.95, 0, { k: 1.2 });
-      lockPanel('airlock', 1.62, 1.3, -5.92);
+    studio() {
+      // backdrop video wall behind the news desk
+      screen('backdrop', 3.4, 1.9, -3.05, 1.75, -5.96, 0, { draw: (g, w, h, t) => K.drawStudioBg(g, w, h, 0.5), fps: 0, glow: true, light: 0x5f7bff, k: 1.0 });
+      // curved news desk
+      const dk = new T.Group(); dk.position.set(-3.0, 0, -4.1); group.add(dk);
+      const deskM = new T.MeshStandardMaterial({ color: 0x1d2340, roughness: 0.25, metalness: 0.4 });
+      const front = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.95, 40, 1, true, -0.6, 1.2), deskM); front.rotation.y = 0; front.position.set(0, 0.475, -1.1); dk.add(front);
+      const top = new T.Mesh(new T.CylinderGeometry(1.68, 1.68, 0.05, 40, 1, false, -0.62, 1.24), new T.MeshStandardMaterial({ color: 0xe9e6e0, roughness: 0.2, metalness: 0.1 })); top.position.set(0, 0.97, -1.1); dk.add(top);
+      const strip = new T.Mesh(new T.CylinderGeometry(1.61, 1.61, 0.04, 40, 1, true, -0.55, 1.1), M.strip); strip.position.set(0, 0.62, -1.1); dk.add(strip);
+      const chairG = chair(-3.0, -4.65, Math.PI, M.leather); chairG.scale.setScalar(1.1); hotify(chairG, 'ev:chair');
+      const mic = box(0.03, 0.03, 0.12, M.black, -2.85, 0.98, -4.5); mic.rotation.z = 0.6;
+      // coffee + notepad on the desk
+      const cup = new T.Mesh(new T.CylinderGeometry(0.045, 0.038, 0.11, 16), M.white); cup.position.set(-2.45, 1.05, -3.25); group.add(cup); hotify(cup, 'ev:coffee');
+      const pad = box(0.22, 0.012, 0.3, new T.MeshStandardMaterial({ color: 0xfbf7e9, roughness: 0.8 }), -3.15, 1.0, -3.2); pad.rotation.y = 0.15; hotify(pad, 'ev:notepad');
+      const padHit = box(0.4, 0.15, 0.45, new T.MeshBasicMaterial({ visible: false }), -3.15, 1.04, -3.2); padHit.userData.hot = 'ev:notepad'; hots.push(padHit);
+      // cameras facing the desk
+      studioCam(-1.2, -1.0, 0.7); studioCam(3.6, -1.2, 1.9);
+      const key = new T.SpotLight(0xfff1dc, 9, 9, 0.5, 0.6, 1.4); key.position.set(-1.2, 3.2, -1.2); key.target.position.set(-3.0, 0.9, -4.4); group.add(key, key.target);
+      const back = new T.PointLight(0x5f7bff, 1.2, 6, 2); back.position.set(-3, 2.6, -5.4); group.add(back);
+      // on-air monitor (right wall) + plaque + logo
+      monitor('txmon', 1.5, 0.9, 4.95, 2.05, -3.2, -Math.PI / 2, { hot: 'ev:txmon', art: K.ev.txmon.art, light: 0xff4466, k: 1.1 });
+      screen('plaque', 0.7, 0.55, 3.05, 1.75, -5.96, 0, { hot: 'ev:plaque', art: K.ev.plaque.art, glow: false, k: 1.0, res: 300 });
+      decal((g, w, h) => drawLogo(g, w, h), 1.2, 1.2, 4.95, 1.8, -0.7, -Math.PI / 2, { hot: 'clue:logo', k: 1.3 });
+      lockPanel('studio', 1.62, 1.3, -5.92);
     },
-    cockpit() {
-      // window on the left wall
-      const win = new T.Mesh(new T.PlaneGeometry(4.6, 1.6), new T.MeshBasicMaterial({ map: tex(spaceCanvas()), toneMapped: false })); win.position.set(-4.97, 1.75, -2.2); win.rotation.y = Math.PI / 2; group.add(win);
-      box(0.1, 0.12, 4.8, M.trim, -4.94, 0.92, -2.2); box(0.1, 0.12, 4.8, M.trim, -4.94, 2.58, -2.2);
-      for (let i = 0; i < 4; i++) box(0.1, 1.7, 0.08, M.trim, -4.94, 1.75, -4.5 + i * 1.53);
-      decal((g, w, h) => drawPattern(g, w, h), 0.9, 0.9, -4.93, 1.95, -1.1, Math.PI / 2, { uv: true, hot: 'clue:pattern', k: 1.6 });
-      decal((g, w, h) => K.ev.heading.art(g, w, h, {}), 0.36, 0.3, -4.92, 1.35, -3.6, Math.PI / 2, { hot: 'ev:heading', k: 1.0 });
-      console_(-4.2, -2.2, Math.PI / 2, 4.2);
-      screen('order', 0.9, 0.55, -3.9, 1.3, -1.0, Math.PI / 2 - 0.5, { hot: 'ev:order', art: K.ev.order.art, uvKey: 'order', light: 0xc79bff });
-      chair(-3.2, -3.4, Math.PI / 2); chair(-3.2, -1.6, Math.PI / 2);
-      screen('roster', 2.0, 1.0, 4.96, 1.8, -2.4, -Math.PI / 2, { hot: 'ev:roster', art: K.ev.roster.art, light: 0x6fa8ff });
-      screen('doorlog', 1.4, 0.9, -3, 1.8, -5.96, 0, { hot: 'ev:doorlog', art: K.ev.doorlog.art, light: 0x6fa8ff });
-      lockPanel('cockpit', 1.62, 1.3, -5.92, 0x6fa8ff);
+    pcr() {
+      // monitor wall around the door
+      const feeds = [(g, w, h, t) => K.drawStudioBg(g, w, h, 0.4), (g, w, h, t) => K.drawEmptyChair(g, w, h), (g, w, h) => { const b = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0']; b.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 7, 0, w / 7 + 1, h); }); }, (g, w, h) => { g.fillStyle = '#05070a'; g.fillRect(0, 0, w, h); K.txt(g, 'VTR-2', w * 0.5, h * 0.5, h * 0.2, '#4fa3ff', K.F.m, 'center', 700); }];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) screen('mw' + r + c, 1.0, 0.58, -4.3 + c * 1.07, 2.5 - r * 0.66, -5.96, 0, { draw: feeds[(r * 3 + c) % 4], glow: false, k: 0.9, res: 256 });
+      monitor('playout', 1.7, 1.0, 3.4, 2.15, -5.96, 0, { hot: 'ev:playout', art: K.ev.playout.art, light: 0x4fa3ff });
+      // console desk with four positions
+      const con = new T.Group(); con.position.set(0, 0, -3.3); group.add(con);
+      box(8.6, 0.78, 0.9, M.dark, 0, 0.39, 0, con); const slope = box(8.6, 0.05, 0.7, M.black, 0, 0.86, -0.05, con); slope.rotation.x = 0.25;
+      for (let i = 0; i < 4; i++) { const x = -3.2 + i * 2.15; for (let k = 0; k < 14; k++) box(0.06, 0.02, 0.06, new T.MeshBasicMaterial({ color: new T.Color([0xf2b544, 0x4fa3ff, 0x3ddc97, 0xff5468][(k + i) % 4]).multiplyScalar(1.6), toneMapped: false }), x - 0.6 + (k % 7) * 0.2, 0.9, -0.15 + Math.floor(k / 7) * 0.15, con);
+        decal((g, w, h) => { g.fillStyle = '#f2b544'; g.fillRect(0, 0, w, h); K.txt(g, 'DESK ' + (i + 1), w / 2, h / 2, h * 0.6, '#160f02', K.F.m, 'center', 800); }, 0.4, 0.1, x, 0.6, -3.3 + 0.46, 0, { k: 0.9 }); chair(x, -2.4, 0); }
+      // desk 2: sticky note + Kabir's keycard
+      const sticky = box(0.12, 0.004, 0.12, new T.MeshStandardMaterial({ color: 0xffe873, roughness: 0.8 }), -1.25, 0.93, -3.15); hotify(sticky, 'ev:sticky');
+      const stHit = box(0.3, 0.12, 0.3, new T.MeshBasicMaterial({ visible: false }), -1.25, 0.95, -3.15); stHit.userData.hot = 'ev:sticky'; hots.push(stHit);
+      const ly = new T.Group(); ly.position.set(-0.75, 0.93, -3.05); group.add(ly); box(0.09, 0.004, 0.13, M.white, 0, 0.003, 0, ly); box(0.012, 0.003, 0.3, new T.MeshStandardMaterial({ color: 0xd7263d }), 0.03, 0.002, -0.18, ly).rotation.y = 0.4;
+      const lyHit = box(0.3, 0.12, 0.4, new T.MeshBasicMaterial({ visible: false }), -0.75, 0.95, -3.1); lyHit.userData.hot = 'ev:lanyard'; hots.push(lyHit); hotify(ly, 'ev:lanyard');
+      // window into the studio (left wall), UV marks on the glass
+      const win = new T.Mesh(new T.PlaneGeometry(4.6, 1.4), new T.MeshBasicMaterial({ map: tex((() => { const c = canvas(1024, 312), g = c.getContext('2d'); K.drawStudioBg(g, 1024, 312, 0.5); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 1024, 312); return c; })()), toneMapped: false }));
+      win.position.set(-4.97, 1.75, -1.6); win.rotation.y = Math.PI / 2; group.add(win);
+      box(0.1, 0.1, 4.8, M.trim, -4.94, 1.02, -1.6); box(0.1, 0.1, 4.8, M.trim, -4.94, 2.48, -1.6);
+      decal((g, w, h) => drawPattern(g, w, h), 0.9, 0.9, -4.93, 1.8, -0.6, Math.PI / 2, { uv: true, hot: 'clue:pattern', k: 1.6 });
+      paperOn('seating', 1.3, 0.8, 4.96, 1.7, -2.6, -Math.PI / 2);
+      paperOn('contacts', 0.9, 0.95, 4.96, 1.7, -0.7, -Math.PI / 2);
+      lockPanel('pcr', 1.62, 1.3, -5.92);
     },
-    cryo() {
-      const order = ['ito', 'okafor', 'sharma', 'rao', 'vasquez'];
-      S.podLights = {};
-      order.forEach((id, i) => { const c = K.C[id]; const p = i < 3 ? pod(4.0, -4.6 + i * 1.6, -Math.PI / 2, c) : pod(-4.0, -3.8 + (i - 3) * 1.7, Math.PI / 2, c); S.podLights[id] = p.light; hotify(p.g, id === 'vasquez' ? 'clue:podlight' : id === 'ito' ? 'ev:pods' : 'ev:pods'); });
-      screen('pods', 1.5, 0.95, -3, 1.85, -5.96, 0, { hot: 'ev:pods', art: K.ev.pods.art, light: 0x8fe9ff });
-      screen('podlog', 1.3, 0.85, 3.05, 2.05, -5.96, 0, { hot: 'ev:podlog', art: K.ev.podlog.art, light: 0x8fe9ff });
-      // whiteboard on the front-left
-      const wb = screen('wakeplan', 1.6, 0.95, -4.96, 1.6, -0.6, Math.PI / 2, { hot: 'ev:wakeplan', art: K.ev.wakeplan.art, k: 0.85, glow: false });
-      // locker by the door
-      const lk = new T.Group(); lk.position.set(2.2, 0, -5.6); group.add(lk);
-      const body = box(0.7, 2.0, 0.5, new T.MeshStandardMaterial({ color: 0x5b6873, roughness: 0.5, metalness: 0.6 }), 0, 1.0, 0, lk);
-      const doorM = new T.MeshStandardMaterial({ color: 0x7a8894, roughness: 0.4, metalness: 0.7 });
-      const ld = box(0.66, 1.9, 0.04, doorM, 0, 1.0, 0.27, lk); for (let i = 0; i < 6; i++) box(0.4, 0.02, 0.01, M.trim, 0, 1.6 - i * 0.05, 0.02, ld);
-      lk.add(decal((g, w, h) => { K.txt(g, 'L. VASQUEZ', w / 2, h / 2, h * 0.5, '#111', K.F.m, 'center', 700); }, 0.4, 0.08, 0, 1.75, 0.3, 0, {}));
+    makeup() {
+      // two mirror stations on the left wall with bulb frames
+      [-3.6, -1.6].forEach((z, k) => {
+        const mir = new T.Mesh(new T.PlaneGeometry(1.2, 0.9), new T.MeshStandardMaterial({ color: 0x9aa4ad, roughness: 0.05, metalness: 1 })); mir.position.set(-4.96, 1.65, z); mir.rotation.y = Math.PI / 2; group.add(mir);
+        for (let i = 0; i < 7; i++) { const b1 = new T.Mesh(new T.SphereGeometry(0.035, 10, 8), M.lamp); b1.position.set(-4.93, 2.15, z - 0.55 + i * 0.183); group.add(b1); }
+        for (let i = 0; i < 4; i++) { [-0.65, 0.65].forEach(o => { const b2 = new T.Mesh(new T.SphereGeometry(0.035, 10, 8), M.lamp); b2.position.set(-4.93, 1.25 + i * 0.27, z + o); group.add(b2); }); }
+        const l = new T.PointLight(0xffd9a8, 0.9, 3.5, 2); l.position.set(-4.4, 1.7, z); group.add(l);
+        box(0.6, 0.06, 1.5, M.white, -4.7, 0.85, z); box(0.55, 0.8, 1.45, M.trim, -4.72, 0.42, z);
+        chair(-3.8, z, -Math.PI / 2, M.leather);
+        for (let i = 0; i < 6; i++) { const bt = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.1 + (i % 3) * 0.04, 10), new T.MeshStandardMaterial({ color: [0xc8102e, 0xff7aa8, 0xd4a64a, 0x6e2f8f, 0x222222, 0xeeeeee][i], roughness: 0.3 })); bt.position.set(-4.75, 0.93 + (i % 3) * 0.02, z - 0.5 + i * 0.12); group.add(bt); }
+      });
+      // Meera's phone on the counter, screen lit
+      const ph = new T.Group(); ph.position.set(-4.62, 0.89, -1.15); ph.rotation.y = 0.3; group.add(ph); box(0.08, 0.01, 0.16, M.black, 0, 0, 0, ph);
+      const scr = new T.Mesh(new T.PlaneGeometry(0.07, 0.14), new T.MeshBasicMaterial({ color: new T.Color(0xbfd6ff).multiplyScalar(1.4), toneMapped: false })); scr.rotation.x = -Math.PI / 2; scr.position.y = 0.006; ph.add(scr);
+      const phHit = box(0.3, 0.12, 0.35, new T.MeshBasicMaterial({ visible: false }), -4.62, 0.92, -1.15); phHit.userData.hot = 'ev:phone'; hots.push(phHit); hotify(ph, 'ev:phone');
+      // bin of wipes
+      const bin = new T.Mesh(new T.CylinderGeometry(0.17, 0.14, 0.38, 18, 1, true), M.metal); bin.position.set(-3.9, 0.19, -0.5); group.add(bin);
+      for (let i = 0; i < 5; i++) { const wp = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), new T.MeshStandardMaterial({ color: i % 2 ? 0xf5f2ec : 0xe8c8c0, roughness: 0.9 })); wp.scale.set(1, 0.5, 1); wp.position.set(-3.9 + Math.cos(i * 2) * 0.07, 0.36, -0.5 + Math.sin(i * 2) * 0.07); group.add(wp); }
+      hotify(bin, 'ev:wipes'); group.children.slice(-5).forEach(o => { o.userData.hot = 'ev:wipes'; hots.push(o); });
+      paperOn('schedule', 1.3, 0.85, -3.0, 1.75, -5.96, 0);
+      screen('chartc', 1.3, 0.8, 4.96, 1.75, -2.6, -Math.PI / 2, { hot: 'clue:chart', art: K.clues.chart.art, glow: false, k: 0.95, res: 400 });
+      // Meera's locker (colour lock)
+      const lk = new T.Group(); lk.position.set(3.4, 0, -5.6); group.add(lk);
+      box(0.7, 2.0, 0.5, new T.MeshStandardMaterial({ color: 0x6b7680, roughness: 0.5, metalness: 0.6 }), 0, 1.0, 0, lk);
+      const ld = box(0.66, 1.9, 0.04, new T.MeshStandardMaterial({ color: 0x8a96a0, roughness: 0.4, metalness: 0.7 }), 0, 1.0, 0.27, lk); for (let i = 0; i < 6; i++) box(0.4, 0.02, 0.01, M.trim, 0, 1.6 - i * 0.05, 0.02, ld);
+      lk.add(decal((g, w, h) => { K.txt(g, 'M. KAPOOR', w / 2, h / 2, h * 0.5, '#111', K.F.m, 'center', 700); }, 0.4, 0.08, 0, 1.75, 0.3, 0, {}));
+      for (let i = 0; i < 4; i++) { const bt = new T.Mesh(new T.CircleGeometry(0.03, 14), new T.MeshBasicMaterial({ color: new T.Color(K.COLORS[i][1]).multiplyScalar(1.4), toneMapped: false })); bt.position.set(-0.12 + i * 0.08, 1.1, 0.3); lk.add(bt); }
       hotify(lk, 'lock:locker'); S.lockerDoor = ld;
       if (S.open && S.open.locker) { ld.rotation.y = -1.6; ld.position.x = -0.33; ld.position.z = 0.6; }
-      lockPanel('cryo', 1.62, 1.3, -5.92, 0x8fe9ff);
+      lockPanel('makeup', 1.62, 1.3, -5.92);
     },
-    lab() {
-      const bench = new T.Group(); bench.position.set(-2.4, 0, -2.6); group.add(bench);
-      box(3.2, 0.9, 1.0, M.wall2, 0, 0.45, 0, bench); box(3.3, 0.06, 1.1, new T.MeshStandardMaterial({ color: 0x9aa6ae, roughness: 0.3, metalness: 0.3 }), 0, 0.93, 0, bench);
-      // microscope
-      const ms = new T.Group(); ms.position.set(-0.7, 0.96, 0); bench.add(ms);
-      box(0.3, 0.05, 0.35, M.dark, 0, 0.02, 0, ms); box(0.07, 0.45, 0.07, M.metal, 0, 0.25, -0.1, ms);
-      const tube = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.3, 16), M.metal); tube.position.set(0, 0.42, 0); tube.rotation.x = 0.5; ms.add(tube);
-      hotify(ms, 'ev:microscope');
-      const mscr = screen('microscope', 0.55, 0.42, 0.3, 1.32, -0.2, 0.4, { hot: 'ev:microscope', art: K.ev.microscope.art, fps: 10, light: 0x9dff9d });
-      bench.add(mscr);
-      for (let i = 0; i < 6; i++) { const f = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.22, 12), new T.MeshPhysicalMaterial({ color: [0x9dff9d, 0x7fe7ff, 0xffb36b][i % 3], transparent: true, opacity: 0.6, roughness: 0.1 })); f.position.set(0.6 + i * 0.12, 1.07, 0.2); bench.add(f); }
-      screen('biosensor', 1.4, 0.85, -3, 1.9, -5.96, 0, { hot: 'ev:biosensor', art: K.ev.biosensor.art, fps: 2, light: 0xff4466, k: 1.3 });
-      screen('calib', 0.42, 0.28, -1.85, 1.75, -5.96, 0, { hot: 'ev:calib', art: K.ev.calib.art, uvKey: 'calib', glow: false, k: 0.9, res: 256 });
-      // freezer on the right wall
-      const fz = new T.Group(); fz.position.set(4.5, 0, -2.8); group.add(fz);
-      box(0.9, 2.2, 1.4, new T.MeshStandardMaterial({ color: 0x8e9aa3, roughness: 0.35, metalness: 0.6 }), 0, 1.1, 0, fz);
-      box(0.02, 1.9, 0.04, M.metal, -0.46, 1.1, 0.55, fz);
-      hotify(fz, 'ev:freezer');
-      screen('freezer', 0.8, 0.5, 4.04, 1.6, -2.8, -Math.PI / 2, { hot: 'ev:freezer', art: K.ev.freezer.art, light: 0x9dff9d });
-      lockPanel('lab', 1.62, 1.3, -5.92, 0x9dff9d);
+    edit() {
+      desk(-4.4, -3.4, 0.9, 2.6, Math.PI / 2, M.dark); chair(-3.6, -3.9, -Math.PI / 2); chair(-3.6, -2.8, -Math.PI / 2);
+      monitor('files', 0.95, 0.56, -4.75, 1.22, -4.0, Math.PI / 2, { hot: 'ev:files', art: K.ev.files.art, light: 0x8a7bff, stand: 0.12 });
+      monitor('editlog', 0.95, 0.56, -4.75, 1.22, -2.8, Math.PI / 2, { hot: 'ev:editlog', art: K.ev.editlog.art, light: 0x8a7bff, stand: 0.12 });
+      monitor('tape', 2.1, 1.2, -2.6, 1.85, -5.96, 0, { hot: 'ev:tape', draw: (g, w, h, t) => K.drawTape(g, w, h, (t * 0.04) % 1), fps: 10, light: 0x5f7bff });
+      // server rack with blinking lights
+      const rk = new T.Group(); rk.position.set(4.5, 0, -4.6); group.add(rk); box(0.8, 2.1, 0.9, M.black, 0, 1.05, 0, rk);
+      const leds = []; for (let i = 0; i < 24; i++) { const l = box(0.03, 0.02, 0.01, new T.MeshBasicMaterial({ color: new T.Color(i % 3 ? 0x3ddc97 : 0xf2b544).multiplyScalar(2), toneMapped: false }), -0.5 + 0.08 * (i % 6) + 0.2, 0.4 + Math.floor(i / 6) * 0.45, 0.46, rk); leds.push(l); }
+      anims.push(t => leds.forEach((l, i) => l.visible = Math.sin(t * (2 + i % 5) + i) > -0.3));
+      sofa(4.2, -1.4, -Math.PI / 2, M.fabric); plant(4.4, 0.6, 1);
+      lockPanel('edit', 1.62, 1.3, -5.92);
     },
-    hold() {
-      crate(2.5, 0, -2.0, 1.1, 0.3); crate(3.4, 0, -3.6, 0.9, -0.2); crate(3.4, 0.9, -3.6, 0.7, 0.4); crate(2.0, 0, 0.2, 0.8, 0.1); crate(-2.0, 0, 0.6, 0.9, -0.4);
-      // pipe C-4 along the left wall, the shoved crate against it
-      const pipeM = new T.MeshStandardMaterial({ color: 0xb7c3ca, roughness: 0.25, metalness: 0.9 });
-      const pipe = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 7.8, 20), pipeM); pipe.rotation.x = Math.PI / 2; pipe.position.set(-4.7, 1.0, -2); group.add(pipe);
-      for (let z = -5.5; z < 2; z += 1.2) box(0.2, 0.3, 0.06, M.trim, -4.82, 1.0, z);
-      decal((g, w, h) => { g.fillStyle = '#ffcf33'; g.fillRect(0, 0, w, h); K.txt(g, 'C-4', w / 2, h / 2, h * 0.6, '#111', K.F.m, 'center', 700); }, 0.3, 0.14, -4.58, 1.0, -4.6, Math.PI / 2, { k: 0.9 });
-      const shoved = crate(-4.15, 0, -2.6, 1.0, 0.15); hotify(shoved, 'ev:crack');
-      const crackHit = new T.Mesh(new T.SphereGeometry(0.35, 12, 8), new T.MeshBasicMaterial({ visible: false })); crackHit.position.set(-4.65, 1.05, -2.6); crackHit.userData.hot = 'ev:crack'; group.add(crackHit); hots.push(crackHit);
-      // frost spray particles
-      const n = 160, pos = new Float32Array(n * 3), seeds = []; for (let i = 0; i < n; i++) seeds.push([Math.random(), Math.random(), Math.random()]);
-      const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3));
-      const spray = new T.Points(pg, new T.PointsMaterial({ size: 0.03, color: new T.Color(0xdff6ff).multiplyScalar(1.5), transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false })); group.add(spray);
-      anims.push(t => { for (let i = 0; i < n; i++) { const s = seeds[i], k = (t * 0.6 + s[0]) % 1; pos[i * 3] = -4.6 + k * 0.9 * s[1]; pos[i * 3 + 1] = 1.08 + k * 0.5 - k * k * 0.9; pos[i * 3 + 2] = -2.6 + (s[2] - 0.5) * k * 0.8; } pg.attributes.position.needsUpdate = true; });
-      // canister rack on the right
-      const rack = new T.Group(); rack.position.set(4.4, 0, -0.6); group.add(rack);
-      box(0.8, 0.06, 1.0, M.metal, 0, 0.8, 0, rack); box(0.06, 0.8, 0.06, M.metal, -0.35, 0.4, -0.45, rack); box(0.06, 0.8, 0.06, M.metal, -0.35, 0.4, 0.45, rack); box(0.06, 0.8, 0.06, M.metal, 0.35, 0.4, -0.45, rack); box(0.06, 0.8, 0.06, M.metal, 0.35, 0.4, 0.45, rack);
-      const can = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.6, 24), new T.MeshStandardMaterial({ color: 0xdfe7ec, roughness: 0.25, metalness: 0.85 })); can.position.set(0, 1.13, 0); rack.add(can);
-      const band = new T.Mesh(new T.CylinderGeometry(0.165, 0.165, 0.06, 24), new T.MeshBasicMaterial({ color: new T.Color(0x2bdc6b).multiplyScalar(1.8), toneMapped: false })); band.position.set(0, 1.13, 0); rack.add(band);
-      hotify(rack, 'ev:canister');
-      // wrench on the floor
-      const wr = new T.Group(); wr.position.set(-3.2, 0.02, -1.3); wr.rotation.y = 0.9; group.add(wr);
-      box(0.5, 0.03, 0.06, M.metal, 0, 0, 0, wr); box(0.18, 0.04, 0.07, M.orange, -0.18, 0, 0, wr); const head = new T.Mesh(new T.TorusGeometry(0.06, 0.025, 8, 16, 5), M.metal); head.rotation.x = Math.PI / 2; head.position.set(0.28, 0, 0); wr.add(head);
-      const wrHit = new T.Mesh(new T.BoxGeometry(0.7, 0.2, 0.4), new T.MeshBasicMaterial({ visible: false })); wr.add(wrHit); hotify(wr, 'ev:wrench');
-      screen('coolmap', 1.6, 0.95, -3, 1.9, -5.96, 0, { hot: 'ev:coolmap', art: K.ev.coolmap.art, light: 0xffb36b });
-      lockPanel('hold', 1.62, 1.3, -5.92, 0xffb36b);
+    office() {
+      // night skyline window
+      const win = new T.Mesh(new T.PlaneGeometry(5, 2), new T.MeshBasicMaterial({ map: tex((() => { const c = canvas(1600, 640), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, '#0b1230'); gr.addColorStop(1, '#2a1a30'); g.fillStyle = gr; g.fillRect(0, 0, 1600, 640);
+        for (let i = 0; i < 60; i++) { const bw = 30 + (i * 37) % 60, bh = 120 + (i * 91) % 360, x = (i * 53) % 1600; g.fillStyle = '#0a0d1c'; g.fillRect(x, 640 - bh, bw, bh); g.fillStyle = 'rgba(255,210,130,.7)'; for (let k = 0; k < bh / 12; k++) if ((i * 7 + k * 3) % 5 === 0) g.fillRect(x + 6 + (k % 3) * 8, 640 - bh + 8 + k * 12, 4, 5); } return c; })()), toneMapped: false }));
+      win.position.set(-4.97, 1.7, -2.4); win.rotation.y = Math.PI / 2; group.add(win);
+      for (let i = 0; i < 5; i++) box(0.08, 2.1, 0.06, M.trim, -4.94, 1.7, -4.9 + i * 1.25);
+      const big = desk(0.8, -3.6, 2.2, 1.0, 0, M.wood); chair(0.8, -4.4, Math.PI, M.leather); chair(0.4, -2.6, 0.2, M.fabric); chair(1.4, -2.6, -0.2, M.fabric);
+      const lap = new T.Group(); lap.position.set(0.5, 0.79, -3.7); group.add(lap); box(0.42, 0.02, 0.28, M.dark, 0, 0, 0, lap);
+      const lsc = screen('email', 0.42, 0.27, 0.5, 0.93, -3.86, 0, { hot: 'ev:email', art: K.ev.email.art, light: 0xdfe6ee, k: 1.1 }); lsc.rotation.x = -0.25;
+      const ct = box(0.24, 0.006, 0.32, M.white, 1.3, 0.8, -3.55); ct.rotation.y = -0.2; hotify(ct, 'ev:contract'); const ctHit = box(0.36, 0.1, 0.42, new T.MeshBasicMaterial({ visible: false }), 1.3, 0.83, -3.55); ctHit.userData.hot = 'ev:contract'; hots.push(ctHit);
+      const di = box(0.2, 0.04, 0.28, new T.MeshStandardMaterial({ color: 0x7a1f2b, roughness: 0.6 }), 1.75, 0.81, -3.75); di.rotation.y = 0.3; hotify(di, 'ev:diary'); const diHit = box(0.32, 0.12, 0.38, new T.MeshBasicMaterial({ visible: false }), 1.75, 0.84, -3.75); diHit.userData.hot = 'ev:diary'; hots.push(diHit);
+      shelf(-3.2, -5.7, 0, 2.6, 4); plant(-4.4, 0.8, 1.2); sofa(3.4, 0.6, Math.PI, M.leather);
+      decal((g, w, h) => { g.fillStyle = '#d4a64a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d1a14'; g.fillRect(w * 0.06, h * 0.06, w * 0.88, h * 0.88); K.txt(g, 'BEST NEWS CHANNEL', w / 2, h * 0.4, h * 0.09, '#d4a64a', K.F.h, 'center', 800); K.txt(g, 'PULSE 24 · 2019', w / 2, h * 0.6, h * 0.07, '#eee', K.F.m, 'center', 500); }, 0.9, 0.6, 3.1, 1.8, -5.96, 0, { k: 0.9 });
+      // wall safe (rings lock)
+      const cab = new T.Group(); cab.position.set(4.62, 0, -2.2); cab.rotation.y = -Math.PI / 2; group.add(cab);
+      box(1.0, 1.0, 0.7, M.dark, 0, 1.3, 0, cab);
+      const sm = new T.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.35, metalness: 0.85 });
+      const cdl = box(0.49, 0.94, 0.05, sm, -0.245, 1.3, 0.36, cab), cdr = box(0.49, 0.94, 0.05, sm, 0.245, 1.3, 0.36, cab);
+      const lg = decal((g, w, h) => drawLogo(g, w, h, true), 0.45, 0.45, 0, 1.3, 0.39, 0, { k: 1.2 }); cab.add(lg);
+      hotify(cab, 'lock:safe'); S.cab = { cdl, cdr, logo: lg, w: 0.49 };
+      const docA = box(0.3, 0.4, 0.02, M.white, 0, 1.3, 0.1, cab); docA.visible = false; S.cab.cores = [docA];
+      if (S.open && S.open.safe) openCabinet(true);
+      lockPanel('office', 1.62, 1.3, -5.92);
     },
-    eng() {
-      // engine core column
-      const core = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 3.4, 32, 1, true), new T.MeshBasicMaterial({ color: new T.Color(0xff6b3a).multiplyScalar(0.8), toneMapped: false, transparent: true, opacity: 0.35 })); core.position.set(3.4, 1.7, -4.6); group.add(core);
-      const inner = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 3.4, 16), new T.MeshBasicMaterial({ color: new T.Color(0xffa03a).multiplyScalar(2.2), toneMapped: false })); inner.position.copy(core.position); group.add(inner);
-      for (let i = 0; i < 5; i++) { const r = new T.Mesh(new T.TorusGeometry(0.47, 0.045, 8, 32), M.metal); r.rotation.x = Math.PI / 2; r.position.set(3.4, 0.4 + i * 0.65, -4.6); group.add(r); }
-      const cl = new T.PointLight(0xff8a3a, 1.2, 6, 2); cl.position.set(3.4, 1.7, -3.8); group.add(cl);
-      anims.push(t => { inner.material.color.setRGB(2.2, 1.4 + Math.sin(t * 3) * 0.2, 0.5); cl.intensity = 1.1 + Math.sin(t * 3) * 0.2; });
-      screen('engines', 1.4, 0.85, -3, 1.9, -5.96, 0, { hot: 'ev:engines', art: K.ev.engines.art, light: 0x6dffb0 });
-      // workbench + tablet
-      const wbn = new T.Group(); wbn.position.set(4.2, 0, -0.6); group.add(wbn);
-      box(1.0, 0.9, 2.0, M.wall2, 0, 0.45, 0, wbn); box(1.1, 0.05, 2.1, M.metal, 0, 0.92, 0, wbn);
-      const tab = screen('unsent', 0.5, 0.32, 3.95, 0.96, -0.4, -Math.PI / 2, { hot: 'ev:unsent', art: K.ev.unsent.art, light: 0xffb36b });
-      tab.rotation.x = 0; tab.rotateX(-1.2);
-      screen('wipe', 1.4, 0.9, 4.96, 2.1, -3.2, -Math.PI / 2, { hot: 'ev:wipe', art: K.ev.wipe.art, light: 0xff4466 });
-      // CCTV terminal
-      console_(-4.2, -0.6, Math.PI / 2, 1.8);
-      screen('cctv', 1.2, 0.75, -4.6, 1.55, -0.6, Math.PI / 2, { hot: 'ev:cctv', draw: (g, w, h, t) => K.drawCCTV(g, w, h, (t * 0.06) % 1, 'real'), fps: 8, light: 0xbfffbf });
-      // core cabinet (rings lock) on the left wall
-      const cab = new T.Group(); cab.position.set(-4.5, 0, -4.0); cab.rotation.y = Math.PI / 2; group.add(cab);
-      box(1.6, 2.4, 0.8, M.dark, 0, 1.2, 0, cab);
-      const dm = new T.MeshStandardMaterial({ map: tex(panelTex('#2f363e', '#101317', 21), [0.5, 1]), roughness: 0.4, metalness: 0.8 });
-      const cdl = box(0.78, 2.3, 0.05, dm, -0.39, 1.2, 0.42, cab), cdr = box(0.78, 2.3, 0.05, dm, 0.39, 1.2, 0.42, cab);
-      const lg = decal((g, w, h) => drawLogo(g, w, h, true), 0.6, 0.6, 0, 1.5, 0.46, 0, { k: 1.2 }); cab.add(lg);
-      hotify(cab, 'lock:cabinet'); S.cab = { cdl, cdr, logo: lg };
-      // cores visible when open
-      const coreA = box(0.5, 1.6, 0.4, new T.MeshBasicMaterial({ color: new T.Color(0x7fe7ff).multiplyScalar(0.6), toneMapped: false }), -0.38, 1.2, 0.05, cab);
-      const coreB = box(0.5, 1.6, 0.4, new T.MeshBasicMaterial({ color: new T.Color(0xff4466).multiplyScalar(1.6), toneMapped: false }), 0.38, 1.2, 0.05, cab);
-      coreA.visible = coreB.visible = false; S.cab.cores = [coreA, coreB];
-      if (S.open && S.open.cabinet) openCabinet(true);
+    archive() {
+      shelf(-3.6, -4.4, Math.PI / 2, 3, 2); shelf(-3.6, -0.6, Math.PI / 2, 3, 5); shelf(3.6, -1.2, Math.PI / 2, 4, 8);
+      // the old vault door replaces the normal exit
+      doorParts.dl.visible = doorParts.dr.visible = false;
+      const vault = new T.Group(); vault.position.set(0, 1.3, -5.9); group.add(vault);
+      const vm = new T.MeshStandardMaterial({ color: 0x6a6e72, roughness: 0.35, metalness: 0.9 });
+      const disc = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 0.3, 48), vm); disc.rotation.x = Math.PI / 2; vault.add(disc);
+      const ring = new T.Mesh(new T.TorusGeometry(1.15, 0.06, 10, 48), M.metal); vault.add(ring);
+      const wheel = new T.Group(); wheel.position.z = 0.2; vault.add(wheel); for (let i = 0; i < 3; i++) { const sp = box(0.9, 0.05, 0.05, M.metal, 0, 0, 0, wheel); sp.rotation.z = i * Math.PI / 3; } const hub = new T.Mesh(new T.TorusGeometry(0.45, 0.04, 8, 32), M.metal); wheel.add(hub);
+      for (let i = 0; i < 8; i++) { const bolt = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.08, 10), M.metal); const a = i * Math.PI / 4; bolt.position.set(Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0.17); bolt.rotation.x = Math.PI / 2; vault.add(bolt); }
+      decal((g, w, h) => { g.fillStyle = '#f2b544'; g.fillRect(0, 0, w, h); K.txt(g, 'VAULT B2 · SEALED', w / 2, h / 2, h * 0.45, '#160f02', K.F.m, 'center', 800); }, 1.0, 0.18, 0, 2.75, -5.9, 0, { k: 0.9 });
+      const kp = new T.Group(); kp.position.set(1.62, 1.3, -5.92); group.add(kp); box(0.3, 0.42, 0.06, M.dark, 0, 0, 0, kp); for (let i = 0; i < 12; i++) box(0.06, 0.05, 0.02, M.metal, -0.08 + (i % 3) * 0.08, 0.12 - Math.floor(i / 3) * 0.07, 0.04, kp);
+      monitor('keylog', 1.2, 0.72, 4.96, 1.7, 0.6, -Math.PI / 2, { hot: 'ev:keylog', art: K.ev.keylog.art, light: 0xbfd6ff });
+      desk(-4.3, 1.0, 0.8, 1.2, Math.PI / 2, M.dark);
+      monitor('parkcam', 0.7, 0.44, -4.45, 1.1, 1.0, Math.PI / 2, { hot: 'ev:parkcam', draw: (g, w, h, t) => K.drawVideo(g, w, h, (t * 0.05) % 1, 'park'), fps: 8, light: 0xbfffbf, stand: 0.08 });
+      // earring by the vault, catching the light
+      const er = new T.Mesh(new T.TorusGeometry(0.035, 0.008, 8, 20), new T.MeshStandardMaterial({ color: 0xe6b84a, roughness: 0.2, metalness: 1, emissive: 0x3a2a08 })); er.rotation.x = Math.PI / 2; er.position.set(0.9, 0.012, -4.9); group.add(er);
+      const glint = new T.PointLight(0xffd88a, 0.4, 1.2, 2); glint.position.set(0.9, 0.15, -4.85); group.add(glint);
+      const erHit = box(0.3, 0.1, 0.3, new T.MeshBasicMaterial({ visible: false }), 0.9, 0.05, -4.9); erHit.userData.hot = 'ev:earring'; hots.push(erHit); hotify(er, 'ev:earring');
     }
+  };
+  const ROOMDEF = {
+    studio: { lampK: 8, washK: 3.4, hemi: 0.5, tape: true, dust: 160 },
+    pcr: { lampK: 4, washK: 2.0, hemi: 0.35, dust: 80 },
+    makeup: { lampK: 4.5, washK: 1.2, hemi: 0.55, dust: 60 },
+    edit: { lampK: 5, washK: 2.6, hemi: 0.42, dust: 80 },
+    office: { lampK: 5, washK: 2.0, hemi: 0.5, dust: 70 },
+    archive: { lampK: 7, washK: 1.4, hemi: 0.35, flicker: true, tape: true, dust: 260 }
   };
 
   function openCabinet(instant) {
     if (!S.cab) return;
-    S.cab.cores.forEach(c => { c.visible = true; c.userData.hot = 'ev:beta'; hots.push(c); });
-    const { cdl, cdr } = S.cab; if (S.cab.logo) S.cab.logo.visible = false;
-    if (instant) { cdl.position.x = -1.1; cdr.position.x = 1.1; return; }
-    const t0 = performance.now(); anims.push(() => { const k = Math.min(1, (performance.now() - t0) / 1400); cdl.position.x = -0.39 - k * 0.72; cdr.position.x = 0.39 + k * 0.72; });
+    S.cab.cores.forEach(c => { c.visible = true; c.userData.hot = 'ev:' + K.containers.safe; hots.push(c); });
+    const { cdl, cdr } = S.cab, ww = S.cab.w || 0.39; if (S.cab.logo) S.cab.logo.visible = false;
+    if (instant) { cdl.position.x = -ww * 2.2; cdr.position.x = ww * 2.2; return; }
+    const t0 = performance.now(); anims.push(() => { const k = Math.min(1, (performance.now() - t0) / 1400); cdl.position.x = -ww / 2 - k * ww * 1.7; cdr.position.x = ww / 2 + k * ww * 1.7; });
   }
   function openLocker() {
     const ld = S.lockerDoor; if (!ld) return; const t0 = performance.now();
@@ -337,10 +413,10 @@ window.Ship = (() => {
   function drawLogo(g, w, h, faint) {
     const cx = w / 2, cy = h / 2, rs = [w * 0.44, w * 0.32, w * 0.2];
     g.lineCap = 'round';
-    rs.forEach((r, i) => { const gap = K.LOGO[i] * Math.PI / 4 - Math.PI / 2; g.strokeStyle = faint ? 'rgba(127,231,255,.55)' : '#7fe7ff'; g.lineWidth = w * 0.05;
+    rs.forEach((r, i) => { const gap = K.LOGO[i] * Math.PI / 4 - Math.PI / 2; g.strokeStyle = faint ? 'rgba(242,181,68,.6)' : '#f2b544'; g.lineWidth = w * 0.05;
       g.beginPath(); g.arc(cx, cy, r, gap + 0.45, gap + Math.PI * 2 - 0.45); g.stroke(); });
-    g.fillStyle = faint ? 'rgba(127,231,255,.7)' : '#7fe7ff'; g.beginPath(); g.arc(cx, cy, w * 0.06, 0, 7); g.fill();
-    if (!faint) K.txt(g, 'ARIA', cx, h * 0.97, h * 0.06, '#7fe7ff', K.F.h, 'center', 700);
+    g.fillStyle = faint ? 'rgba(242,181,68,.7)' : '#f2b544'; g.beginPath(); g.arc(cx, cy, w * 0.06, 0, 7); g.fill();
+    if (!faint) K.txt(g, 'PULSE 24', cx, h * 0.955, h * 0.055, '#f2b544', K.F.h, 'center', 800);
   }
   function drawPattern(g, w, h) {
     const pts = i => [w * (0.2 + ((i - 1) % 3) * 0.3), h * (0.2 + Math.floor((i - 1) / 3) * 0.3)];
@@ -349,16 +425,6 @@ window.Ship = (() => {
     g.fillStyle = '#e0a8ff'; for (let i = 1; i <= 9; i++) { const [x, y] = pts(i); g.beginPath(); g.arc(x, y, w * 0.03, 0, 7); g.fill(); }
     const [sx, sy] = pts(K.PATTERN[0]); g.beginPath(); g.arc(sx, sy, w * 0.07, 0, 7); g.lineWidth = w * 0.02; g.stroke();
   }
-  function spaceCanvas() {
-    const c = canvas(2048, 720), g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, '#02040a'); bg.addColorStop(1, '#060c18'); g.fillStyle = bg; g.fillRect(0, 0, 2048, 720);
-    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.9})`; const s = Math.random() < 0.05 ? 2.5 : 1.2; g.fillRect(Math.random() * 2048, Math.random() * 720, s, s); }
-    const r = g.createRadialGradient(1500, 820, 100, 1500, 820, 620); r.addColorStop(0, '#d9c7a8'); r.addColorStop(0.55, '#b49372'); r.addColorStop(0.75, '#7a5a40'); r.addColorStop(1, 'rgba(60,40,30,0)');
-    g.fillStyle = r; g.beginPath(); g.arc(1500, 820, 560, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(120,70,50,.35)'; g.lineWidth = 3; for (let i = 0; i < 30; i++) { g.beginPath(); g.moveTo(1100 + Math.random() * 800, 300 + Math.random() * 420); g.lineTo(1100 + Math.random() * 800, 300 + Math.random() * 420); g.stroke(); }
-    return c;
-  }
-
   const GRADE = {
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new T.Vector2(1, 1) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -413,12 +479,11 @@ window.Ship = (() => {
     S = Object.assign(S, state || {});
     clear(); hots = []; anims = []; uvDecals = []; screens = []; S.cab = null; S.lockerDoor = null;
     const def = K.rooms.find(r => r.id === id); room = id;
-    group = new T.Group(); scene.add(group); mats(def.tint);
-    scene.fog = new T.FogExp2(0x05070a, 0.035);
-    shell(Object.assign({}, def, { locked: !(S.unlocked && S.unlocked[K.doorOf[id]]) && id !== 'eng' }));
+    const st = STYLE[id]; group = new T.Group(); scene.add(group); mats(def.tint, st);
+    scene.fog = new T.FogExp2(0x07070a, id === 'archive' ? 0.05 : 0.028);
+    shell(Object.assign({}, def, ROOMDEF[id], { st, locked: !(S.unlocked && S.unlocked[K.doorOf[id]]) }));
     B[id]();
     placeMarkers(); shadowize();
-    if (id === 'eng') { doorParts.dl.position.x = -0.55; doorParts.dr.position.x = 0.55; }
     if (S.unlocked && S.unlocked[K.doorOf[id]]) setDoor(true, true);
     yaw = tYaw = 0; pitch = tPitch = -0.05; fov = tFov = 60;
   }
@@ -473,11 +538,6 @@ window.Ship = (() => {
       outline.selectedObjects = sel; }
     if (grade) { grade.uniforms.time.value = t; grade.uniforms.res.value.set(W, H); }
     screens.forEach(sc => { if (sc.fps && (t - sc.last) > 1 / sc.fps) { sc.last = t; redraw(sc, t); } });
-    // pod 5 light sequence
-    if (room === 'cryo' && S.podLights) {
-      const seq = K.PODSEQ, step = Math.floor(t / 0.7) % (seq.length + 3), on = (t % 0.7) < 0.45;
-      const l = S.podLights.vasquez; if (l) l.material.color.set(step < seq.length && on ? seq[step] : '#111').multiplyScalar(step < seq.length && on ? 2.5 : 1);
-    }
     // UV torch
     uvLight.visible = uv;
     if (uv) {

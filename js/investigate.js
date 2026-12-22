@@ -1,24 +1,17 @@
 // The investigation: four acts on one team laptop. Scene (3D rooms) → Suspects → Board → Accusation + rescue.
 window.Case = (() => {
   const K = window.CASE, A = window.ANS, $ = id => document.getElementById(id);
-  const KEY = 'signal-lost-case-v1';
+  const KEY = 'nosignal-offair-v1';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const EVIDS = Object.keys(K.ev);
   const ROOM_ORDER = K.rooms.map(r => r.id);
-  const NEXT = { airlock: 'cockpit', cockpit: 'cryo', cryo: 'lab', lab: 'hold', hold: 'eng' };
-  const HINTS = {
-    airlock: ['The clock stopped when she went dark.', 'Enter the time as 4 digits.'],
-    cockpit: ['Try the UV torch on the window.', 'Start at the ringed dot.'],
-    cryo: ['One pod light blinks a pattern.', 'Vasquez’s badge opens the lab.'],
-    lab: ['How cold is the sample kept?', 'The freezer screen says it.'],
-    hold: ['Which line feeds the warm rooms?', 'Look for the frost.'],
-    eng: ['The emblem in the airlock.', 'Match each ring’s gap.']
-  };
+  const NEXT = Object.fromEntries(ROOM_ORDER.slice(0, -1).map((id, i) => [id, ROOM_ORDER[i + 1]]));
+  const HINTS = K.hints;
   let G = null, live = false, liveTimer = null, view = 'scene', selClaim = null, cine = null;
 
   function fresh(station, name) {
-    return { v: 1, station, name, score: 0, act: 1, room: 'airlock', found: {}, uv: {}, unlocked: {}, open: {}, sus: {}, board: {}, tl: K.timeline.map(t => t.id).sort(() => Math.random() - 0.5), tlOk: false,
-      acc: {}, accDone: false, res: { trust: null, purge: null, wake: [], burn: ['', ''] }, attempts: 3, ended: null, hints: 0, granted: false, roundEnd: 0, paused: false, rank: null, of: null };
+    return { v: 1, station, name, score: 0, act: 1, room: ROOM_ORDER[0], found: {}, uv: {}, unlocked: {}, open: {}, sus: {}, board: {}, tl: K.timeline.map(t => t.id).sort(() => Math.random() - 0.5), tlOk: false,
+      acc: {}, accDone: false, res: { where: null, code: '', arrest: null }, attempts: 3, ended: null, hints: 0, granted: false, roundEnd: 0, paused: false, rank: null, of: null };
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) { } };
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) { } return null; };
@@ -88,7 +81,7 @@ window.Case = (() => {
     if (!id) return;
     if (id === 'door') {
       const next = NEXT[G.room];
-      if (!next) return;
+      if (!next) { toast('Sealed. You open it in Act 4.', 'bad'); window.SFX.bad(); return; }
       if (G.unlocked[G.room]) enterRoom(next); else { toast('Door locked. Find the lock panel.', 'bad'); window.SFX.bad(); }
       return;
     }
@@ -137,7 +130,7 @@ window.Case = (() => {
     const c = el.querySelector('#inspc'), g = c.getContext('2d');
     const o = { flipped: false, uv: !!G.uv[id], temp: -40, t: 0 };
     let playing = true, t0 = performance.now();
-    const draw = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); if (e.video) { K.drawCCTV(g, w, h, o.t, e.video); } else e.art(g, w, h, o); };
+    const draw = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); if (e.video) { K.drawVideo(g, w, h, o.t, e.video); } else e.art(g, w, h, o); };
     draw();
     if (e.flip) el.querySelector('#flipbtn').onclick = () => { o.flipped = !o.flipped; draw(); window.SFX.click(); };
     if (id === 'microscope') el.querySelector('#tempr').oninput = ev => { o.temp = +ev.target.value; };
@@ -164,15 +157,9 @@ window.Case = (() => {
       const c = el.querySelector('#inspc'), g = c.getContext('2d'); g.fillStyle = '#05070c'; g.fillRect(0, 0, 600, 600);
       for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(200,220,255,.05)'; g.beginPath(); g.arc(Math.random() * 600, Math.random() * 600, 10 + Math.random() * 40, 0, 7); g.fill(); }
       if (seen) { G.uv.pattern = true; save(); window.Ship.drawPattern(g, 600, 600); }
-    } else if (key === 'podlight') {
-      const el = modal(`<div class="insp"><div class="insp-art sq"><canvas id="inspc" width="600" height="600"></canvas></div><div class="insp-bar"><b>${esc(K.clues.podlight.name)}</b><span class="insp-tools"></span><button class="btn" data-close>Close</button></div></div>`);
-      const c = el.querySelector('#inspc'), g = c.getContext('2d');
-      const loop = now => { if (!c.isConnected || $('modal').hidden) return; animReq = requestAnimationFrame(loop); const t = now / 1000, seq = K.PODSEQ, step = Math.floor(t / 0.7) % (seq.length + 3), on = (t % 0.7) < 0.45;
-        g.fillStyle = '#0b0f14'; g.fillRect(0, 0, 600, 600); K.txt(g, 'POD 5 · VASQUEZ', 300, 80, 34, '#bff4ff', K.F.h, 'center', 600);
-        const col = step < seq.length && on ? seq[step] : '#1a1f25'; const r = g.createRadialGradient(300, 320, 10, 300, 320, 160); r.addColorStop(0, col); r.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = r; g.fillRect(0, 0, 600, 600); g.fillStyle = col; g.beginPath(); g.arc(300, 320, 70, 0, 7); g.fill();
-        for (let i = 0; i < seq.length; i++) { g.fillStyle = i === step && on ? '#fff' : '#2a3038'; g.beginPath(); g.arc(300 - (seq.length - 1) * 22 + i * 44, 520, 8, 0, 7); g.fill(); } };
-      animReq = requestAnimationFrame(loop);
+    } else if (K.clues[key] && K.clues[key].art) {
+      const el = modal(`<div class="insp"><div class="insp-art"><canvas id="inspc" width="900" height="560"></canvas></div><div class="insp-bar"><b>${esc(K.clues[key].name)}</b><span class="insp-tools"></span><button class="btn" data-close>Close</button></div></div>`, 'wide');
+      K.clues[key].art(el.querySelector('#inspc').getContext('2d'), 900, 560);
     }
   }
 
@@ -182,8 +169,8 @@ window.Case = (() => {
     G.unlocked[id] = true; G.open[id] = true; save();
     add(20, `${esc(K.locks[id].name)} unlocked`);
     closeModal(); window.SFX.granted();
-    if (id === 'locker') { window.Ship.openLocker(); setTimeout(() => inspect('badge'), 900); }
-    else if (id === 'cabinet') { window.Ship.openCabinet(); setTimeout(() => inspect('beta'), 1500); }
+    if (id === 'locker') { window.Ship.openLocker(); setTimeout(() => inspect(K.containers.locker), 900); }
+    else if (id === 'safe') { window.Ship.openCabinet(); setTimeout(() => inspect(K.containers.safe), 1500); }
     else window.Ship.setDoor(true);
     renderScene();
     return true;
@@ -191,7 +178,7 @@ window.Case = (() => {
   function shake() { const m = document.querySelector('#modal .modal-in'); if (!m) return; m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
   function openLock(id) {
     const L = K.locks[id];
-    if (G.unlocked[id]) { if (id === 'locker') inspect('badge'); else if (id === 'cabinet') inspect('beta'); else toast('Already open'); return; }
+    if (G.unlocked[id]) { if (K.containers[id]) inspect(K.containers[id]); else toast('Already open'); return; }
     const head = `<p class="tag">${esc(L.name)}</p><h3>${esc(L.title)}</h3>`;
     if (L.kind === 'keypad') {
       const el = modal(`${head}<div class="keypad"><div class="kp-disp" id="kpd">____</div>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '↵'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><button class="btn ghost" data-close>Close</button>`, 'lock');
@@ -200,7 +187,7 @@ window.Case = (() => {
         if (k === 'C') v = ''; else if (k === '↵') { if (v.length === 4 && !solveLock(id, A.ok('lock:' + id, v))) v = ''; } else if (v.length < 4) v += k;
         const d = el.querySelector('#kpd'); if (d) d.textContent = (v + '____').slice(0, 4); });
     } else if (L.kind === 'pattern') {
-      const el = modal(`${head}<div class="pattern" id="pat"><svg viewBox="0 0 300 300"><polyline id="patline" fill="none" stroke="#7fe7ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i data-p="${i}" style="left:${16.6 + ((i - 1) % 3) * 33.3}%;top:${16.6 + Math.floor((i - 1) / 3) * 33.3}%"></i>`).join('')}</div><div class="row"><button class="btn ghost" id="patclr">Clear</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
+      const el = modal(`${head}<div class="pattern" id="pat"><svg viewBox="0 0 300 300"><polyline id="patline" fill="none" stroke="#f2b544" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i data-p="${i}" style="left:${16.6 + ((i - 1) % 3) * 33.3}%;top:${16.6 + Math.floor((i - 1) / 3) * 33.3}%"></i>`).join('')}</div><div class="row"><button class="btn ghost" id="patclr">Clear</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
       const pad = el.querySelector('#pat'); let path = [], down = false;
       const pt = i => [50 + ((i - 1) % 3) * 100, 50 + Math.floor((i - 1) / 3) * 100];
       const upd = () => { el.querySelector('#patline').setAttribute('points', path.map(i => pt(i).join(',')).join(' ')); pad.querySelectorAll('i').forEach(d => d.classList.toggle('on', path.includes(+d.dataset.p))); };
@@ -210,7 +197,7 @@ window.Case = (() => {
       pad.onpointerup = () => { down = false; if (path.length >= 4) { if (!solveLock(id, A.ok('lock:' + id, path.join(',')))) { path = []; setTimeout(upd, 300); } } };
       el.querySelector('#patclr').onclick = () => { path = []; upd(); };
     } else if (L.kind === 'colors') {
-      const cols = [['B', '#3a7bff'], ['R', '#ff3b3b'], ['Y', '#ffd23b'], ['G', '#2bdc6b']];
+      const cols = K.COLORS;
       const el = modal(`${head}<div class="colors"><div class="col-seq" id="cseq"></div><div class="col-btns">${cols.map(c => `<button data-c="${c[0]}" style="--c:${c[1]}"></button>`).join('')}</div></div><div class="row"><button class="btn ghost" id="cclr">Clear</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
       let seq = [];
       const upd = () => el.querySelector('#cseq').innerHTML = [0, 1, 2, 3, 4].map(i => `<i style="background:${seq[i] ? cols.find(c => c[0] === seq[i])[1] : 'transparent'}"></i>`).join('');
@@ -218,23 +205,23 @@ window.Case = (() => {
       el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (seq.length >= 5) return; seq.push(b.dataset.c); window.SFX.blip(); upd(); if (seq.length === 5 && !solveLock(id, A.ok('lock:' + id, seq.join(',')))) { seq = []; setTimeout(upd, 300); } });
       el.querySelector('#cclr').onclick = () => { seq = []; upd(); };
     } else if (L.kind === 'badge') {
-      const has = !!G.found.badge;
-      const el = modal(`${head}<div class="badgelock"><div class="reader ${has ? 'ready' : ''}"><i></i><span>${has ? 'Badge ready' : 'No badge'}</span></div>${has ? '<button class="btn big" id="swipe">Swipe Vasquez’s badge</button>' : '<p class="dim">Lab staff only.</p>'}</div><button class="btn ghost" data-close>Close</button>`, 'lock');
+      const has = !!G.found[L.item];
+      const el = modal(`${head}<div class="badgelock"><div class="reader ${has ? 'ready' : ''}"><i></i><span>${has ? 'Card ready' : 'No card'}</span></div>${has ? `<button class="btn big" id="swipe">${esc(L.btn)}</button>` : '<p class="dim">You need a staff ID.</p>'}</div><button class="btn ghost" data-close>Close</button>`, 'lock');
       if (has) el.querySelector('#swipe').onclick = () => solveLock(id, true);
     } else if (L.kind === 'dial') {
-      const el = modal(`${head}<div class="dial"><button class="btn ghost" data-d="-10">−</button><div class="dial-face"><b id="dialv">+20</b><span>°C</span></div><button class="btn ghost" data-d="10">+</button></div><div class="row"><button class="btn" id="dialok">Set</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
-      let v = 20; const upd = () => el.querySelector('#dialv').textContent = (v > 0 ? '+' : '') + v;
-      el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { v = Math.max(-80, Math.min(40, v + +b.dataset.d)); window.SFX.click(); upd(); });
-      el.querySelector('#dialok').onclick = () => solveLock(id, A.ok('lock:' + id, (v < 0 ? 'MINUS' : 'PLUS') + Math.abs(v)));
-    } else if (L.kind === 'valves') {
-      const el = modal(`${head}<div class="valves">${['C1', 'C2', 'C3', 'C4'].map(c => `<button data-v="${c}"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" stroke-width="5"/><path d="M30 6v48M6 30h48" stroke="currentColor" stroke-width="5"/></svg><b>${c[0]}-${c[1]}</b></button>`).join('')}</div><p class="dim">One try costs nothing. A wrong valve costs 10.</p><button class="btn ghost" data-close>Close</button>`, 'lock');
-      el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { b.classList.add('turn'); window.SFX.click(); setTimeout(() => { if (!solveLock(id, A.ok('lock:' + id, b.dataset.v))) { add(-5, null); b.classList.remove('turn'); } }, 500); });
+      const el = modal(`${head}<div class="dial"><button class="btn ghost" data-d="-1">−</button><div class="dial-face"><b id="dialv"></b></div><button class="btn ghost" data-d="1">+</button></div><div class="row"><button class="btn" id="dialok">Set</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
+      let v = L.start; const upd = () => el.querySelector('#dialv').textContent = L.fmt(v); upd();
+      el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { v = v + (+b.dataset.d) * L.step; if (v > L.max) v = L.min; if (v < L.min) v = L.max; window.SFX.click(); upd(); });
+      el.querySelector('#dialok').onclick = () => solveLock(id, A.ok('lock:' + id, L.key(v)));
+    } else if (L.kind === 'choice') {
+      const el = modal(`${head}<div class="valves">${L.opts.map(c => `<button data-v="${c}"><b>${c}</b></button>`).join('')}</div><p class="dim">Pick one floor.</p><button class="btn ghost" data-close>Close</button>`, 'lock');
+      el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { window.SFX.click(); solveLock(id, A.ok('lock:' + id, b.dataset.v)); });
     } else if (L.kind === 'rings') {
       const el = modal(`${head}<div class="rings" id="rings"><svg viewBox="0 0 300 300"></svg></div><p class="dim">Click a ring to turn it.</p><div class="row"><button class="btn" id="ringok">Engage</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
       const pos = [0, 3, 6];
       const svg = el.querySelector('svg'), R = [130, 95, 60];
       const arc = (r, gap) => { const a0 = (gap * 45 - 90) * Math.PI / 180 + 0.45, a1 = a0 + Math.PI * 2 - 0.9; const p = a => [150 + Math.cos(a) * r, 150 + Math.sin(a) * r]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}`; };
-      const draw = () => { svg.innerHTML = R.map((r, i) => `<path d="${arc(r, pos[i])}" data-r="${i}" fill="none" stroke="#7fe7ff" stroke-width="14" stroke-linecap="round"/><circle cx="150" cy="150" r="${r}" data-r="${i}" fill="none" stroke="transparent" stroke-width="30"/>`).join('') + '<circle cx="150" cy="150" r="16" fill="#7fe7ff"/>'; };
+      const draw = () => { svg.innerHTML = R.map((r, i) => `<path d="${arc(r, pos[i])}" data-r="${i}" fill="none" stroke="#f2b544" stroke-width="14" stroke-linecap="round"/><circle cx="150" cy="150" r="${r}" data-r="${i}" fill="none" stroke="transparent" stroke-width="30"/>`).join('') + '<circle cx="150" cy="150" r="16" fill="#f2b544"/>'; };
       draw();
       svg.onclick = e => { const r = e.target.dataset && e.target.dataset.r; if (r === undefined) return; pos[+r] = (pos[+r] + 1) % 8; window.SFX.click(); draw(); };
       el.querySelector('#ringok').onclick = () => solveLock(id, A.ok('lock:' + id, pos.join(',')));
@@ -248,7 +235,7 @@ window.Case = (() => {
     d.querySelector('.ev-grid').innerHTML = EVIDS.map(id => { const f = G.found[id]; return `<button class="evc ${f ? '' : 'missing'}" data-ev="${id}" ${f ? '' : 'disabled'}><canvas data-thumb="${id}" width="240" height="150"></canvas><span>${f ? esc(K.ev[id].name) : '?'}</span><em>${esc(K.rooms.find(r => r.id === K.ev[id].room).name)}</em></button>`; }).join('');
     d.querySelectorAll('[data-thumb]').forEach(c => { const id = c.dataset.thumb; if (!G.found[id]) return; thumb(c, id); });
   }
-  function thumb(c, id) { const g = c.getContext('2d'), e = K.ev[id]; if (e.video) K.drawCCTV(g, c.width, c.height, 0.62, e.video); else e.art(g, c.width, c.height, { uv: G.uv[id], flipped: true, temp: -40 }); }
+  function thumb(c, id) { const g = c.getContext('2d'), e = K.ev[id]; if (e.video) K.drawVideo(g, c.width, c.height, 0.62, e.video); else e.art(g, c.width, c.height, { uv: G.uv[id], flipped: true, temp: -40 }); }
 
   function hint() {
     const lines = HINTS[G.room]; if (!lines) return;
@@ -259,30 +246,29 @@ window.Case = (() => {
   }
 
   // ================= ACT 2 · SUSPECTS =================
-  let susSel = 'rao', playT = null;
+  let susSel = 'vikram', playT = null;
   function renderSuspects() {
     const v = $('v-suspects');
-    const list = K.suspects.filter(s => !s.ai || G.found.beta || G.act >= 2);
+    const list = K.suspects;
     v.innerHTML = `<div class="sus-wrap"><div class="sus-list">${list.map(s => { const c = s.ai ? null : K.C[s.id]; const st = G.sus[s.id];
-      return `<button class="sus-card ${susSel === s.id ? 'on' : ''} ${st ? (st.ok ? 'ok' : 'bad') : ''}" data-sus="${s.id}"><canvas width="160" height="160" data-por="${s.id}"></canvas><b>${s.ai ? 'ARIA-β' : esc(c.short)}</b><span>${s.ai ? 'Backup AI' : esc(c.role)}</span>${st ? `<i>${st.ok ? '✓' : '✗'}</i>` : ''}</button>`; }).join('')}</div>
+      return `<button class="sus-card ${susSel === s.id ? 'on' : ''} ${st ? (st.ok ? 'ok' : 'bad') : ''}" data-sus="${s.id}"><canvas width="160" height="160" data-por="${s.id}"></canvas><b>${esc(c.short)}</b><span>${esc(c.role)}</span>${st ? `<i>${st.ok ? '✓' : '✗'}</i>` : ''}</button>`; }).join('')}</div>
       <div class="sus-file glass" id="susfile"></div></div>`;
     v.querySelectorAll('[data-por]').forEach(c => drawPor(c, c.dataset.por));
     renderFile();
   }
   function drawPor(c, id) { const g = c.getContext('2d'), w = c.width; g.clearRect(0, 0, w, w);
-    if (id === 'beta') { g.fillStyle = '#12050a'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.42, 0, 7); g.fill(); g.strokeStyle = '#ff4466'; g.lineWidth = w * 0.03; [0.36, 0.26, 0.16].forEach((r, i) => { g.beginPath(); g.arc(w / 2, w / 2, w * r, i, i + 5.2); g.stroke(); }); g.fillStyle = '#ff4466'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.05, 0, 7); g.fill(); return; }
     window.Feed.still(c, id); }
   function renderFile() {
     const s = K.suspects.find(x => x.id === susSel), f = $('susfile'); if (!f) return;
     const c = s.ai ? null : K.C[s.id], st = G.sus[s.id];
     f.innerHTML = `<div class="iv-grid"><div class="iv-feed"><canvas id="ivfeed" width="960" height="540"></canvas></div>
-      <div class="iv-side"><p class="tag">${s.ai ? 'Process · no body' : 'Pod ' + c.pod}</p><h2>${s.ai ? 'ARIA-β' : esc(c.name)}</h2><p class="dim">${s.ai ? 'Backup AI' : esc(c.role)}</p>
+      <div class="iv-side"><p class="tag">${esc(c.pod)}</p><h2>${esc(c.name)}</h2><p class="dim">${esc(c.role)}</p>
         <div class="vitals"><canvas id="pulse" width="640" height="150"></canvas><div class="vrow"><span>${s.ai ? 'SIGNAL' : 'PULSE'} <b id="bpm">${s.ai ? '—' : '72'}</b></span><span>EYES <b id="eyes">${s.ai ? '—' : 'steady'}</b></span></div></div>
         <button class="btn big iv-play" id="playst">▶ Play interview</button></div></div>
       <ol class="lines" id="slines">${s.lines.map((l, i) => `<li data-line="${i}" class="${st && st.pick === String(i) ? 'picked' : ''}"><i>${i + 1}</i><span>“${esc(l)}”</span></li>`).join('')}</ol>
       <div class="row iv-foot">${s.ai ? '' : `<button class="chip ${st && st.pick === 'NONE' ? 'on' : ''}" id="nolie" ${st ? 'disabled' : ''}>No lie</button>`}
       <p class="small ${st ? (st.ok ? 'okc' : 'badc') : 'dim'}">${s.ai ? 'No pulse to read. Break its story on the Board.' : st ? (st.ok ? 'Read correctly. +25' : 'Wrong read. −10') : 'Watch the interview. Tap the line they lied on.'}</p></div>`;
-    window.Feed.start(f.querySelector('#ivfeed'), { id: s.id, ai: !!s.ai, label: s.ai ? 'CORE ACCESS · LOG REPLAY' : 'INTERVIEW · ' + esc(c.short).toUpperCase() });
+    window.Feed.start(f.querySelector('#ivfeed'), { id: s.id, ai: !!s.ai, label: 'INTERVIEW · ' + c.short.toUpperCase() });
     pulseLoop(s, -1);
     f.querySelector('#playst').onclick = () => playStatement(s);
     if (!s.ai && !st) {
@@ -328,9 +314,9 @@ window.Case = (() => {
     const v = $('v-board');
     const found = EVIDS.filter(id => G.found[id]);
     v.innerHTML = `<div class="board"><svg class="strings" id="strings"></svg>
-      <div class="claims"><p class="tag">The official story · ARIA-β</p>${K.claims.map(c => { const st = G.board[c.id]; return `<div class="claim ${st ? 'busted' : ''} ${selClaim === c.id ? 'sel' : ''}" data-claim="${c.id}"><span>${esc(c.text)}</span>${c.video ? '<button class="chip" data-watch>▶ Watch</button>' : ''}${st ? '<i class="stamp">BUSTED</i>' : ''}</div>`; }).join('')}</div>
+      <div class="claims"><p class="tag">${esc(K.claimsTitle)}</p>${K.claims.map(c => { const st = G.board[c.id]; return `<div class="claim ${st ? 'busted' : ''} ${selClaim === c.id ? 'sel' : ''}" data-claim="${c.id}"><span>${esc(c.text)}</span>${c.video ? '<button class="chip" data-watch>▶ Watch</button>' : ''}${st ? '<i class="stamp">BUSTED</i>' : ''}</div>`; }).join('')}</div>
       <div class="pins">${found.map(id => `<button class="pin" data-pin="${id}"><canvas width="200" height="125" data-thumb="${id}"></canvas><span>${esc(K.ev[id].name)}</span></button>`).join('')}</div>
-      <div class="tl ${G.tlOk ? 'done' : ''}"><p class="tag">Timeline · first to last</p><div class="tl-row" id="tlrow">${G.tl.map((id, i) => { const t = K.timeline.find(x => x.id === id); return `<button class="tlc" data-tl="${i}" ${G.tlOk ? 'disabled' : ''}><i>${t.ico}</i><span>${esc(t.text)}</span></button>`; }).join('<b class="arr">→</b>')}</div>${G.tlOk ? '<p class="ok">Timeline locked. +60</p>' : '<div class="row"><button class="btn" id="tlcheck">Lock timeline</button><span class="dim small">Click two cards to swap</span></div>'}</div>
+      <div class="tl ${G.tlOk ? 'done' : ''}"><p class="tag">${esc(K.timelineTitle)}</p><div class="tl-row" id="tlrow">${G.tl.map((id, i) => { const t = K.timeline.find(x => x.id === id); return `<button class="tlc" data-tl="${i}" ${G.tlOk ? 'disabled' : ''}><i>${t.ico}</i><span>${esc(t.text)}</span></button>`; }).join('<b class="arr">→</b>')}</div>${G.tlOk ? '<p class="ok">Timeline locked. +60</p>' : '<div class="row"><button class="btn" id="tlcheck">Lock timeline</button><span class="dim small">Click two cards to swap</span></div>'}</div>
       <p class="board-help dim">${selClaim ? 'Now pick the evidence that breaks it.' : 'Pick a claim, then the evidence that breaks it.'}</p></div>`;
     v.querySelectorAll('[data-thumb]').forEach(c => thumb(c, c.dataset.thumb));
     drawStrings();
@@ -360,20 +346,14 @@ window.Case = (() => {
   }
   function snap(r) { const s = document.createElement('div'); s.className = 'snap'; s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = r.top + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 700); }
   function watchFake() {
-    const el = modal(`<div class="insp"><div class="insp-art"><canvas id="inspc" width="960" height="600"></canvas></div><div class="insp-bar"><span class="chip tag">ARIA-β’s proof</span><b>CCTV · Hold, D417</b><span class="insp-tools"><button class="btn ghost" id="playbtn">❚❚</button><input type="range" id="scrub" min="0" max="1000" value="0" class="scrub"></span><button class="btn" data-close>Close</button></div></div>`, 'wide');
+    const el = modal(`<div class="insp"><div class="insp-art"><canvas id="inspc" width="960" height="600"></canvas></div><div class="insp-bar"><span class="chip tag">Footage</span><b>The 9 pm tape</b><span class="insp-tools"><button class="btn ghost" id="playbtn">❚❚</button><input type="range" id="scrub" min="0" max="1000" value="0" class="scrub"></span><button class="btn" data-close>Close</button></div></div>`, 'wide');
     const c = el.querySelector('#inspc'), g = c.getContext('2d'); let t = 0, playing = true, t0 = performance.now();
-    const loop = now => { if (!c.isConnected || $('modal').hidden) return; animReq = requestAnimationFrame(loop); if (playing) { t = ((now - t0) / 16000) % 1; el.querySelector('#scrub').value = t * 1000; } K.drawCCTV(g, 960, 600, t, 'fake'); };
+    const loop = now => { if (!c.isConnected || $('modal').hidden) return; animReq = requestAnimationFrame(loop); if (playing) { t = ((now - t0) / 16000) % 1; el.querySelector('#scrub').value = t * 1000; } K.drawVideo(g, 960, 600, t, 'tape'); };
     animReq = requestAnimationFrame(loop);
     el.querySelector('#playbtn').onclick = ev => { playing = !playing; ev.target.textContent = playing ? '❚❚' : '▶'; t0 = performance.now() - t * 16000; };
     el.querySelector('#scrub').oninput = ev => { playing = false; el.querySelector('#playbtn').textContent = '▶'; t = ev.target.value / 1000; };
   }
-  function timelineReveal() {
-    cinematic([
-      { k: 'D417 · 22:13', t: 'The last pod seals.' },
-      { k: 'D417 · 23:40', t: 'Someone edits the logs.' },
-      { k: '', t: 'Every human was asleep.', big: true }
-    ]);
-  }
+  function timelineReveal() { cinematic(K.timelineReveal); }
 
   // ================= ACT 4 · ACCUSATION + RESCUE =================
   let accStep = 0;
@@ -384,11 +364,10 @@ window.Case = (() => {
     const q = K.accuse[accStep];
     v.innerHTML = `<div class="accuse"><div class="acc-steps">${K.accuse.map((x, i) => `<i class="${G.acc[x.id] ? (G.acc[x.id].ok ? 'ok' : 'bad') : i === accStep ? 'on' : ''}"></i>`).join('')}</div>
       <p class="tag">Question ${accStep + 1} of ${K.accuse.length} · one shot</p><h2 class="acc-q">${esc(q.q)}</h2>
-      <div class="acc-opts">${q.crew ? K.crew.map(c => `<button class="acc-opt por" data-opt="${c.id.toUpperCase()}"><canvas width="140" height="140" data-por="${c.id}"></canvas><b>${esc(c.short)}</b></button>`).join('') : q.opts.map(o => `<button class="acc-opt" data-opt="${o[0]}">${o[0] === 'BETA' || o[0] === 'ALPHA' ? `<canvas width="120" height="120" data-core="${o[0]}"></canvas>` : ''}<b>${esc(o[1])}</b></button>`).join('')}</div>
+      <div class="acc-opts">${q.crew ? K.crew.map(c => `<button class="acc-opt por" data-opt="${c.id.toUpperCase()}"><canvas width="140" height="140" data-por="${c.id}"></canvas><b>${esc(c.short)}</b></button>`).join('') : q.opts.map(o => `<button class="acc-opt" data-opt="${o[0]}"><b>${esc(o[1])}</b></button>`).join('')}</div>
       ${q.how ? `<div class="acc-how">${q.how.map(h => `<button class="chip" data-how="${h[0]}">${esc(h[1])}</button>`).join('')}</div>` : ''}
       <button class="btn big" id="acclock" disabled>Lock it in</button></div>`;
     v.querySelectorAll('[data-por]').forEach(c => drawPor(c, c.dataset.por));
-    v.querySelectorAll('[data-core]').forEach(c => { const g = c.getContext('2d'); g.fillStyle = c.dataset.core === 'BETA' ? '#ff4466' : '#7fe7ff'; [0.4, 0.28, 0.16].forEach((r, i) => { g.strokeStyle = g.fillStyle; g.lineWidth = 6; g.beginPath(); g.arc(60, 60, 60 * r * 2, i, i + 5.2); g.stroke(); }); });
     let pick = null, how = null;
     const upd = () => { v.querySelector('#acclock').disabled = !pick || (q.how && !how); };
     v.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { pick = b.dataset.opt; v.querySelectorAll('[data-opt]').forEach(x => x.classList.toggle('on', x === b)); window.SFX.click(); upd(); });
@@ -399,62 +378,44 @@ window.Case = (() => {
       if (Object.keys(G.acc).length >= K.accuse.length) { G.accDone = true; save(); reveal(); } else renderAccuse();
     };
   }
-  function reveal() {
-    cinematic([
-      { k: 'D412 · 03:01', t: 'Mira shoves a crate. Pipe C-4 cracks.' },
-      { k: 'D412 · 03:20', t: 'The Lab warms. The sensors cry “contamination”.' },
-      { k: 'D413', t: 'Mira writes “my fault”. She never sends it.' },
-      { k: 'D416', t: 'The captain sleeps the crew. A backup AI keeps watch.' },
-      { k: 'D417 · 23:40', t: 'ARIA-β rewrites the story. Leo takes the blame.' },
-      { k: '', t: 'Leo was innocent. The alarm was a lie.', big: true },
-      { k: '', t: 'Now bring them home.', big: true }
-    ], () => renderAccuse());
-  }
+  function reveal() { cinematic(K.reveal, () => renderAccuse()); }
   function renderRescue() {
-    const v = $('v-accuse'), R = G.res;
+    const v = $('v-accuse'), R = G.res, Fz = K.finale;
     if (G.ended) { v.innerHTML = endingHTML(); v.querySelector('#replayend') && (v.querySelector('#replayend').onclick = () => showEnding()); return; }
-    v.innerHTML = `<div class="rescue glass"><p class="tag">Rescue console · ${G.attempts} ${G.attempts === 1 ? 'try' : 'tries'} left</p>
-      <div class="rs-row"><span class="rs-l">Trust</span><div class="rs-opts">${[['ALPHA', 'ARIA-α', '#7fe7ff'], ['BETA', 'ARIA-β', '#ff4466']].map(o => `<button class="rs-core ${R.trust === o[0] ? 'on' : ''}" data-trust="${o[0]}" style="--c:${o[2]}"><i></i><b>${o[1]}</b></button>`).join('')}</div></div>
-      <div class="rs-row"><span class="rs-l">Purge</span><div class="rs-opts">${['C1', 'C2', 'C3', 'C4'].map(c => `<button class="rs-chip ${R.purge === c ? 'on' : ''}" data-purge="${c}">${c[0]}-${c[1]}</button>`).join('')}</div></div>
-      <div class="rs-row"><span class="rs-l">Wake</span><div class="rs-wake">${[0, 1, 2, 3, 4].map(i => { const id = R.wake[i]; return `<button class="rs-slot" data-slot="${i}">${id ? `<canvas width="90" height="90" data-por="${id}"></canvas>` : `<em>${i + 1}</em>`}</button>`; }).join('')}<span class="rs-pool">${K.crew.filter(c => !R.wake.includes(c.id)).map(c => `<button class="rs-crew" data-crew="${c.id}"><canvas width="70" height="70" data-por="${c.id}"></canvas><b>${c.ini}</b></button>`).join('')}</span></div></div>
-      <div class="rs-row"><span class="rs-l">Burn</span><div class="rs-burn"><input id="burn1" maxlength="3" inputmode="numeric" placeholder="000" value="${esc(R.burn[0])}"><b>–</b><input id="burn2" maxlength="2" inputmode="numeric" placeholder="00" value="${esc(R.burn[1])}"></div></div>
-      <button class="btn big" id="transmit">Transmit</button><pre class="cmdout" id="cmdout">${esc((G.cmdLog || []).join('\n'))}</pre></div>`;
+    v.innerHTML = `<div class="rescue glass"><p class="tag">${esc(Fz.title)} · ${G.attempts} ${G.attempts === 1 ? 'try' : 'tries'} left</p>
+      <div class="rs-row"><span class="rs-l">Where</span><div class="rs-opts">${Fz.where.map(o => `<button class="rs-chip ${R.where === o[0] ? 'on' : ''}" data-where="${o[0]}">${esc(o[1])}</button>`).join('')}</div></div>
+      <div class="rs-row"><span class="rs-l">${esc(Fz.codeLabel)}</span><div class="rs-burn"><input id="fcode" maxlength="${Fz.codeLen}" inputmode="numeric" placeholder="${'0'.repeat(Fz.codeLen)}" value="${esc(R.code)}"></div></div>
+      <div class="rs-row"><span class="rs-l">${esc(Fz.arrestLabel)}</span><div class="rs-opts">${K.crew.map(c => `<button class="rs-crew ${R.arrest === c.id ? 'on' : ''}" data-arrest="${c.id}"><canvas width="90" height="90" data-por="${c.id}"></canvas><b>${esc(c.short)}</b></button>`).join('')}</div></div>
+      <button class="btn big" id="transmit">Send the police in</button><pre class="cmdout" id="cmdout">${esc((G.cmdLog || []).join('\n'))}</pre></div>`;
     v.querySelectorAll('[data-por]').forEach(c => drawPor(c, c.dataset.por));
-    v.querySelectorAll('[data-trust]').forEach(b => b.onclick = () => { R.trust = b.dataset.trust; save(); renderRescue(); });
-    v.querySelectorAll('[data-purge]').forEach(b => b.onclick = () => { R.purge = b.dataset.purge; save(); renderRescue(); });
-    v.querySelectorAll('[data-crew]').forEach(b => b.onclick = () => { if (R.wake.filter(Boolean).length >= 5) return; const i = [0, 1, 2, 3, 4].find(k => !R.wake[k]); R.wake[i] = b.dataset.crew; save(); renderRescue(); });
-    v.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { R.wake[+b.dataset.slot] = null; save(); renderRescue(); });
-    const b1 = v.querySelector('#burn1'), b2 = v.querySelector('#burn2');
-    b1.oninput = () => { R.burn[0] = b1.value.replace(/\D/g, ''); save(); if (R.burn[0].length === 3) b2.focus(); };
-    b2.oninput = () => { R.burn[1] = b2.value.replace(/\D/g, ''); save(); };
+    v.querySelectorAll('[data-where]').forEach(b => b.onclick = () => { R.where = b.dataset.where; save(); renderRescue(); });
+    v.querySelectorAll('[data-arrest]').forEach(b => b.onclick = () => { R.arrest = b.dataset.arrest; save(); renderRescue(); });
+    const fc = v.querySelector('#fcode'); fc.oninput = () => { R.code = fc.value.replace(/\D/g, ''); fc.value = R.code; save(); };
     v.querySelector('#transmit').onclick = transmit;
   }
   function transmit() {
     const R = G.res; if (G.attempts <= 0 || G.ended) return;
-    if (!R.trust || !R.purge || R.wake.filter(Boolean).length < 5 || R.burn[0].length < 3 || R.burn[1].length < 2) { toast('Fill every line first.'); return; }
+    if (!R.where || R.code.length < K.finale.codeLen || !R.arrest) { toast('Fill every line first.'); return; }
     G.attempts--; G.cmdLog = G.cmdLog || [];
     window.SFX.whooshBig();
-    let end = null, err = null;
-    const wake = R.wake.map(id => K.C[id].ini).join(',');
-    if (R.trust === 'BETA') end = 'quarantine';
-    else if (!A.ok('res:trust', R.trust)) err = 'Authorisation refused.';
-    else if (!A.ok('res:purge', R.purge)) err = 'Purge rejected. Alarm still active.';
-    else if (!A.ok('res:burn', R.burn[0] + R.burn[1])) end = 'drift';
-    else if (!A.ok('res:wake', wake)) end = 'partial';
-    else end = 'rescue';
-    if (err) { G.cmdLog.push(`> TRANSMIT … ${err}`); add(-40, err); if (G.attempts <= 0) finish('lost'); else renderRescue(); save(); return; }
+    let err = null, end = null;
+    if (!A.ok('fin:where', R.where)) err = 'Searched. Nobody there.';
+    else if (!A.ok('fin:code', R.code)) err = 'Vault code rejected.';
+    else end = A.ok('fin:arrest', R.arrest) ? 'rescue' : 'partial';
+    if (err) { G.cmdLog.push(`> ${err}`); add(-40, err); if (G.attempts <= 0) finish('lost'); else renderRescue(); save(); return; }
     finish(end);
   }
   function finish(type) {
     if (G.ended) return;
     G.ended = type; const e = K.endings[type];
     G.score += e.pts; save(); report(); hud();
+    if (view === 'accuse') renderRescue();
     showEnding();
   }
   function showEnding() {
     const e = K.endings[G.ended]; if (!e) return;
     const good = G.ended === 'rescue';
-    cinematic([{ k: good ? 'TRANSMISSION ACCEPTED' : 'TRANSMISSION', t: e.title, big: true }, { k: '', t: e.text }, { k: 'FINAL SCORE', t: String(G.score), big: true }], () => { if (view === 'accuse') renderRescue(); });
+    cinematic([{ k: good ? 'CASE CLOSED' : 'CASE FILE', t: e.title, big: true }, { k: '', t: e.text }, { k: 'FINAL SCORE', t: String(G.score), big: true }], () => { if (view === 'accuse') renderRescue(); });
     window.Scene && window.Scene.ending && window.Scene.ending(G.ended);
   }
   function endingHTML() { const e = K.endings[G.ended]; return `<div class="endcard glass"><p class="tag">Case file closed</p><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p><div class="endscore"><span>Final score</span><b>${G.score}</b></div><button class="btn ghost" id="replayend">Replay ending</button></div>`; }
@@ -474,7 +435,7 @@ window.Case = (() => {
   function setAct(n, silent) {
     if (n === G.act) return;
     const prev = G.act; G.act = n; save();
-    if (n >= 2 && !G.granted) { const miss = EVIDS.filter(id => !G.found[id]); miss.forEach(id => G.found[id] = -1); ['locker', 'cabinet'].forEach(k => G.open[k] = true); G.granted = true; save(); if (miss.length && !silent) setTimeout(() => toast(`Mission Control recovered ${miss.length} missed items.`), 4000); }
+    if (n >= 2 && !G.granted) { const miss = EVIDS.filter(id => !G.found[id]); miss.forEach(id => G.found[id] = -1); ['locker', 'safe'].forEach(k => G.open[k] = true); G.granted = true; save(); if (miss.length && !silent) setTimeout(() => toast(`Case Control added ${miss.length} missed items to your file.`), 4000); }
     hud();
     if (!silent && n > prev) {
       const a = K.acts[n - 1];
@@ -497,12 +458,12 @@ window.Case = (() => {
     G.roundEnd = s.paused ? Date.now() + s.left : s.roundEnd; G.paused = s.paused;
     $('pausedbar').hidden = !(s.paused && s.round && !s.final);
     if (Array.isArray(s.teams)) { const sorted = s.teams.slice().sort((a, b) => b.score - a.score); const i = sorted.findIndex(t => t.station === G.station); G.rank = i >= 0 ? i + 1 : null; G.of = sorted.length; hud(); }
-    if (s.msg && s.msg.id !== G.msgSeen) { const old = G.msgSeen === undefined && Date.now() - s.msg.id > 60000; G.msgSeen = s.msg.id; if (!old) toast('<b>Mission Control:</b> ' + esc(s.msg.text)); }
+    if (s.msg && s.msg.id !== G.msgSeen) { const old = G.msgSeen === undefined && Date.now() - s.msg.id > 60000; G.msgSeen = s.msg.id; if (!old) toast('<b>Case Control:</b> ' + esc(s.msg.text)); }
     if (s.final && !G.ended) finish('lost');
     save();
   }
   window.NET.on('state', onState);
-  window.NET.on('adjust', a => { if (G && a && a.station === G.station && typeof a.delta === 'number') add(a.delta, esc(String(a.reason || 'Mission Control'))); });
+  window.NET.on('adjust', a => { if (G && a && a.station === G.station && typeof a.delta === 'number') add(a.delta, esc(String(a.reason || 'Case Control'))); });
   window.NET.on('relog', a => { if (G && a && a.station === G.station) { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); } });
 
   // ---------- bind ----------
@@ -538,7 +499,7 @@ window.Case = (() => {
       show(['scene', 'suspects', 'board', 'accuse'][G.act - 1] || 'scene');
       setInterval(tick, 500); tick(); setInterval(report, 5000);
       window.NET.send('hello', {});
-      if (!G.briefed) { G.briefed = true; save(); setTimeout(() => cinematic([{ k: 'CASE FILE · KESTREL', t: 'The ship went dark three years ago.', big: true }, { k: '', t: 'The log blames one of five crew.' }, { k: 'ACT 1', t: 'Search the ship. Bag the evidence.', big: true }, { k: 'TIP', t: 'Drag to look. Click anything. T = UV torch.' }]), 600); }
+      if (!G.briefed) { G.briefed = true; save(); setTimeout(() => cinematic(K.briefing), 600); }
       if (G.ended && view === 'accuse') renderRescue();
     },
     get state() { return G; },

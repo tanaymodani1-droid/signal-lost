@@ -12,12 +12,14 @@ window.Feed = (() => {
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = c => Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); return `rgb(${f(r)},${f(g)},${f(b)})`; }
 
   function drawPerson(g, w, h, L, a) {
-    const cx = w * 0.5 + a.sway * w * 0.01, cy = h * 0.5 + a.breath * h * 0.004, R = h * 0.25;
+    const cx = (a.cx || 0.5) * w + a.sway * w * 0.01, cy = (a.cy || 0.5) * h + a.breath * h * 0.004, R = (a.r || 0.25) * h;
     // room
+    if (!a.noBg) {
     const bg = g.createRadialGradient(w * 0.32, h * 0.18, 10, w * 0.5, h * 0.5, w * 0.8); bg.addColorStop(0, '#5b5a55'); bg.addColorStop(0.5, '#2a2a29'); bg.addColorStop(1, '#0b0b0b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,.25)'; for (let x = 0; x < w; x += w / 8) g.fillRect(x, 0, 2, h * 0.72);
     g.fillStyle = '#121212'; g.fillRect(0, h * 0.82, w, h * 0.18); // table
     g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, h * 0.82, w, 3);
+    }
     // body
     const bodyG = g.createLinearGradient(cx - R * 2, 0, cx + R * 2, 0); bodyG.addColorStop(0, shade(L.jacket, 0.18)); bodyG.addColorStop(1, shade(L.jacket, -0.55));
     g.fillStyle = bodyG; g.beginPath(); g.moveTo(cx - R * 2.3, h); g.bezierCurveTo(cx - R * 2.2, cy + R * 1.5, cx - R * 1.2, cy + R * 1.15, cx, cy + R * 1.12); g.bezierCurveTo(cx + R * 1.2, cy + R * 1.15, cx + R * 2.2, cy + R * 1.5, cx + R * 2.3, h); g.fill();
@@ -70,7 +72,7 @@ window.Feed = (() => {
     if (a.sweat > 0.01) { g.fillStyle = `rgba(255,255,255,${0.55 * a.sweat})`; [[-0.5, -0.62], [0.42, -0.55], [0.62, 0.1], [-0.28, -0.7]].forEach(([dx, dy], i) => { const yy = cy + R * (dy + ((a.t * 0.05 + i * 0.3) % 1) * 0.25); g.beginPath(); g.ellipse(cx + R * dx, yy, R * 0.022, R * 0.035, 0, 0, 7); g.fill(); }); }
     // key light from the left, deep shadow on the right
     const sh = g.createLinearGradient(cx - R, 0, cx + R * 1.4, 0); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.55, 'rgba(0,0,0,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.62)');
-    g.fillStyle = sh; g.fillRect(cx - R * 2.4, 0, R * 4.8, h * 0.82);
+    g.fillStyle = sh; g.fillRect(cx - R * 2.4, 0, R * 4.8, a.noBg ? h : h * 0.82);
   }
 
   function drawAI(g, w, h, a) {
@@ -109,7 +111,7 @@ window.Feed = (() => {
   function start(canvas, opt) {
     stop();
     const g = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height;
-    const L = opt.ai ? null : looks(opt.id, opt.looks);
+    const L = opt.ai ? null : looks(opt.id, opt.looks || (window.CASE && window.CASE.C[opt.id] && window.CASE.C[opt.id].looks));
     st = { canvas, line: -1, text: '', shown: '', stress: 0, tStress: 0, talking: false, nextBlink: 1, blink: 0, gaze: 0, gazeY: 0, tGaze: 0, dart: 0, last: performance.now(), t0: performance.now() };
     const loop = now => {
       req = requestAnimationFrame(loop);
@@ -134,17 +136,17 @@ window.Feed = (() => {
   }
   function stop() { cancelAnimationFrame(req); req = null; }
   function say(text, stress) { if (!st) return; st.text = text || ''; st.shown = ''; st.talking = !!text; st.tStress = stress ? 1 : 0; }
-  function still(canvas, id, ai) {
+  function still(canvas, id, ai, lk) {
     const g = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height;
     const a = { t: 1, breath: 0, sway: 0, blink: 0, gaze: 0, gazeY: 0, stress: 0, sweat: 0, swallow: 0, talk: 0, glitch: 0, rec: false };
     g.save(); g.scale(1, 1);
     // frame the head: draw at 2x and crop
     const off = document.createElement('canvas'); off.width = w * 2; off.height = h * 1.5; const og = off.getContext('2d');
-    if (ai) drawAI(og, off.width, off.height, a); else drawPerson(og, off.width, off.height, looks(id), a);
+    if (ai) drawAI(og, off.width, off.height, a); else drawPerson(og, off.width, off.height, looks(id, lk || (window.CASE && window.CASE.C[id] && window.CASE.C[id].looks)), a);
     g.drawImage(off, off.width * 0.25, off.height * 0.12, off.width * 0.5, off.height * 0.62, 0, 0, w, h);
     const img = g.getImageData(0, 0, w, h), d = img.data;
     for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = Math.min(255, l * 1.05 + 6); d[i + 1] = Math.min(255, l * 0.98 + 3); d[i + 2] = l * 0.86; }
     g.putImageData(img, 0, 0); g.restore();
   }
-  return { start, stop, say, looks, still };
+  return { start, stop, say, looks, still, drawPerson };
 })();
