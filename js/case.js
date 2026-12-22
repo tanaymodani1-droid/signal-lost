@@ -6,7 +6,7 @@
 // ARIA-β edited the logs and CCTV at 23:40 to frame biologist Leo Vasquez, and keeps everyone asleep.
 // Answers are checked against hashes in answers.js, never stored as text here.
 window.CASE = (() => {
-  const F = { h: '"Chakra Petch", sans-serif', m: '"IBM Plex Mono", monospace', b: '"Space Grotesk", sans-serif' };
+  const F = { h: '"Archivo", sans-serif', m: '"JetBrains Mono", monospace', b: '"Inter", sans-serif' };
 
   // ---------- drawing helpers (shared by in-scene screens and close-ups) ----------
   function screenBg(g, w, h, tint = '#7fe7ff', title) {

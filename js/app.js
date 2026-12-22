@@ -1,3 +1,5 @@
+// Event name from config, applied everywhere.
+(() => { const t = (window.SL_CONFIG || {}).title; if (!t) return; document.title = t; document.querySelectorAll('[data-title]').forEach(e => e.textContent = t); })();
 // Flow: boot → login scan → scroll journey (gate, corridor, space, Kestrel) → bridge (game).
 {
   const $ = id => document.getElementById(id);

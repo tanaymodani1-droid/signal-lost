@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal Lost</title>
+<title>No Signal</title>
 <meta name="claude:search" content="Signal Lost is a sci-fi crime thriller investigation game for a college fest, played by each team on one laptop. Teams fly to the dark ship Kestrel, search six 3D rooms for evidence with a UV torch, read suspects' pulse during their last statements, break the official story on a red-string evidence board, rebuild the timeline, accuse the culprit and send the rescue command. Organisers run it from a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
 </head>
 <body class="locked">
@@ -33,7 +33,7 @@
 <!-- LOGIN -->
 <section id="login" class="screen">
   <header class="topline">
-    <span class="logo">Signal Lost</span>
+    <span class="logo" data-title>No Signal</span>
     <span class="dim">Earth Orbital Rescue Network · Europa 2087 · <a href="#control" class="orglink">Organisers</a></span>
   </header>
   <div class="login-wrap">
@@ -129,7 +129,7 @@
 <section id="game" class="screen" aria-label="Investigation">
   <header id="hud">
     <div class="hud-l">
-      <span class="logo">Signal Lost</span>
+      <span class="logo" data-title>No Signal</span>
       <span class="station"><span class="stname">Station 07</span></span>
       <span class="pill ok" id="livebadge" hidden>Live</span>
     </div>
@@ -247,7 +247,7 @@
   </div>
 </section>
 
-<noscript><p style="padding:2rem">Signal Lost needs JavaScript.</p></noscript>
+<noscript><p style="padding:2rem">This game needs JavaScript.</p></noscript>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -256,6 +256,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/OutlinePass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="/js/config.js"></script>
 <script src="/js/net.js"></script>
@@ -265,6 +266,7 @@
 <script src="/js/case.js"></script>
 <script src="/js/answers.js"></script>
 <script src="/js/ship.js"></script>
+<script src="/js/feed.js"></script>
 <script src="/js/investigate.js"></script>
 <script src="/js/control.js"></script>
 <script src="/js/app.js"></script>

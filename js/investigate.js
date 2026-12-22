@@ -70,14 +70,14 @@ window.Case = (() => {
     if (!roomOpen(id)) { toast('Locked'); return; }
     G.room = id; save();
     $('fade').classList.add('on');
-    setTimeout(() => { window.Ship.load(id, { unlocked: G.unlocked, open: G.open, uv: G.uv }); renderScene(); $('fade').classList.remove('on'); }, 350);
+    setTimeout(() => { window.Ship.load(id, { unlocked: G.unlocked, open: G.open, uv: G.uv, found: G.found }); renderScene(); $('fade').classList.remove('on'); }, 350);
     window.SFX.whoosh && window.SFX.whoosh();
   }
   function roomOpen(id) { const i = ROOM_ORDER.indexOf(id); return i === 0 || !!G.unlocked[ROOM_ORDER[i - 1]]; }
   function renderScene() {
     const r = K.rooms.find(x => x.id === G.room);
     $('roomname').innerHTML = `<span>${esc(r.name)}</span><b>${roomFound(G.room)}/${roomTotal(G.room)}</b>`;
-    $('roomstrip').innerHTML = K.rooms.map((x, i) => `<button data-room="${x.id}" class="${x.id === G.room ? 'on' : ''} ${roomOpen(x.id) ? '' : 'locked'}" style="--c:${x.accent}"><i>${i + 1}</i><span>${esc(x.name)}</span><em>${roomFound(x.id)}/${roomTotal(x.id)}</em></button>`).join('');
+    $('roomstrip').innerHTML = K.rooms.map((x, i) => `<button data-room="${x.id}" class="${x.id === G.room ? 'on' : ''} ${roomOpen(x.id) ? '' : 'locked'}" ><i>${i + 1}</i><span>${esc(x.name)}</span><em>${roomFound(x.id)}/${roomTotal(x.id)}</em></button>`).join('');
     $('uvbtn').classList.toggle('on', window.Ship.uv);
     hud();
   }
@@ -124,7 +124,7 @@ window.Case = (() => {
   function inspect(id, fromDrawer) {
     const e = K.ev[id];
     const first = !G.found[id];
-    if (first) { G.found[id] = Date.now(); add(10, null); renderScene(); }
+    if (first) { G.found[id] = Date.now(); add(10, null); renderScene(); window.Ship.markFound && window.Ship.markFound(id); }
     const w = e.video ? 960 : 900, h = e.video ? 600 : 560;
     const el = modal(`<div class="insp"><div class="insp-art"><canvas id="inspc" width="${w}" height="${h}"></canvas>
       ${first ? '<div class="bagged">EVIDENCE BAGGED</div>' : ''}</div>
@@ -271,16 +271,18 @@ window.Case = (() => {
   }
   function drawPor(c, id) { const g = c.getContext('2d'), w = c.width; g.clearRect(0, 0, w, w);
     if (id === 'beta') { g.fillStyle = '#12050a'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.42, 0, 7); g.fill(); g.strokeStyle = '#ff4466'; g.lineWidth = w * 0.03; [0.36, 0.26, 0.16].forEach((r, i) => { g.beginPath(); g.arc(w / 2, w / 2, w * r, i, i + 5.2); g.stroke(); }); g.fillStyle = '#ff4466'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.05, 0, 7); g.fill(); return; }
-    const c2 = K.C[id]; K.portrait(g, w / 2, w * 0.42, w * 0.34, c2.hue, ''); }
+    window.Feed.still(c, id); }
   function renderFile() {
     const s = K.suspects.find(x => x.id === susSel), f = $('susfile'); if (!f) return;
     const c = s.ai ? null : K.C[s.id], st = G.sus[s.id];
-    f.innerHTML = `<div class="file-head"><canvas width="220" height="220" id="bigpor"></canvas><div><p class="tag">${s.ai ? 'Process · no body' : 'Pod ' + c.pod}</p><h2>${s.ai ? 'ARIA-β' : esc(c.name)}</h2><p class="dim">${s.ai ? 'Backup AI · made D416' : esc(c.role)}</p></div></div>
-      <div class="statement"><div class="vitals"><canvas id="pulse" width="640" height="120"></canvas><div class="vrow"><span>${s.ai ? 'PULSE' : 'BPM'} <b id="bpm">${s.ai ? '—' : '72'}</b></span><span>EYES <b id="eyes">${s.ai ? '—' : 'steady'}</b></span></div></div>
-      <ol class="lines" id="slines">${s.lines.map((l, i) => `<li data-line="${i}" class="${st && st.pick === String(i) ? 'picked' : ''}"><span>“${esc(l)}”</span></li>`).join('')}</ol>
-      <div class="row"><button class="btn" id="playst">▶ Play last recording</button>${s.ai ? '' : `<button class="chip ${st && st.pick === 'NONE' ? 'on' : ''}" id="nolie" ${st ? 'disabled' : ''}>No lie</button>`}</div>
-      <p class="dim small">${s.ai ? 'No pulse to read. Break its story on the Board.' : st ? (st.ok ? 'Read correctly. +25' : 'Wrong read. −10') : 'Watch the pulse. Tap the line they lied on.'}</p></div>`;
-    drawPor(f.querySelector('#bigpor'), s.id);
+    f.innerHTML = `<div class="iv-grid"><div class="iv-feed"><canvas id="ivfeed" width="960" height="540"></canvas></div>
+      <div class="iv-side"><p class="tag">${s.ai ? 'Process · no body' : 'Pod ' + c.pod}</p><h2>${s.ai ? 'ARIA-β' : esc(c.name)}</h2><p class="dim">${s.ai ? 'Backup AI' : esc(c.role)}</p>
+        <div class="vitals"><canvas id="pulse" width="640" height="150"></canvas><div class="vrow"><span>${s.ai ? 'SIGNAL' : 'PULSE'} <b id="bpm">${s.ai ? '—' : '72'}</b></span><span>EYES <b id="eyes">${s.ai ? '—' : 'steady'}</b></span></div></div>
+        <button class="btn big iv-play" id="playst">▶ Play interview</button></div></div>
+      <ol class="lines" id="slines">${s.lines.map((l, i) => `<li data-line="${i}" class="${st && st.pick === String(i) ? 'picked' : ''}"><i>${i + 1}</i><span>“${esc(l)}”</span></li>`).join('')}</ol>
+      <div class="row iv-foot">${s.ai ? '' : `<button class="chip ${st && st.pick === 'NONE' ? 'on' : ''}" id="nolie" ${st ? 'disabled' : ''}>No lie</button>`}
+      <p class="small ${st ? (st.ok ? 'okc' : 'badc') : 'dim'}">${s.ai ? 'No pulse to read. Break its story on the Board.' : st ? (st.ok ? 'Read correctly. +25' : 'Wrong read. −10') : 'Watch the interview. Tap the line they lied on.'}</p></div>`;
+    window.Feed.start(f.querySelector('#ivfeed'), { id: s.id, ai: !!s.ai, label: s.ai ? 'CORE ACCESS · LOG REPLAY' : 'INTERVIEW · ' + esc(c.short).toUpperCase() });
     pulseLoop(s, -1);
     f.querySelector('#playst').onclick = () => playStatement(s);
     if (!s.ai && !st) {
@@ -317,7 +319,7 @@ window.Case = (() => {
   }
   function playStatement(s) {
     clearTimeout(playT); const c = $('pulse'); const lis = [...document.querySelectorAll('#slines li')];
-    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); return; } i++; playT = setTimeout(next, 2600); };
+    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); window.Feed.say('', false); return; } window.Feed.say(s.lines[i], !s.ai && K.tells[s.id] === i); i++; playT = setTimeout(next, 3400); };
     next(); window.SFX.blip();
   }
 
@@ -531,7 +533,7 @@ window.Case = (() => {
       G.name = name; save();
       setTimeout(() => window.Scene && window.Scene.pause && window.Scene.pause(true), 600);
       window.Ship.init($('shipcv'), { pick: onPick, hover: onHover, uv: onUV });
-      window.Ship.load(G.room, { unlocked: G.unlocked, open: G.open, uv: G.uv });
+      window.Ship.load(G.room, { unlocked: G.unlocked, open: G.open, uv: G.uv, found: G.found });
       bind();
       show(['scene', 'suspects', 'board', 'accuse'][G.act - 1] || 'scene');
       setInterval(tick, 500); tick(); setInterval(report, 5000);

@@ -360,7 +360,7 @@ window.Scene = (() => {
       const lamp = new T.Mesh(new T.BoxGeometry(1.6, 0.08, 0.5), glow(0x9fe8ff, 2.5)); lamp.position.set(0, 4.55, z - 3.5); st.add(lamp);
       if (i % 3 === 1) {
         // holo signs
-        const sc = canvas(512, 128, (g, w, h) => { g.fillStyle = 'rgba(127,231,255,.08)'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(127,231,255,.8)'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.font = '600 52px "Chakra Petch", sans-serif'; g.fillStyle = '#bff4ff'; g.textBaseline = 'middle'; g.fillText(['DECK 3 · BRIDGE ▸', 'AIRLOCK SEALED ✓', 'O2 98% · 21°C', 'UPLINK · KESTREL'][i % 4], 24, h / 2); });
+        const sc = canvas(512, 128, (g, w, h) => { g.fillStyle = 'rgba(127,231,255,.08)'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(127,231,255,.8)'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.font = '600 52px "Archivo", sans-serif'; g.fillStyle = '#bff4ff'; g.textBaseline = 'middle'; g.fillText(['DECK 3 · BRIDGE ▸', 'AIRLOCK SEALED ✓', 'O2 98% · 21°C', 'UPLINK · KESTREL'][i % 4], 24, h / 2); });
         const sign = new T.Mesh(new T.PlaneGeometry(3.2, 0.8), new T.MeshBasicMaterial({ map: tex(sc), transparent: true, color: new T.Color(2, 2, 2), side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
         const sd = i % 2 ? 1 : -1; sign.position.set(sd * 3.9, 1.6, z - 3.5); sign.rotation.y = -sd * Math.PI / 2.6; st.add(sign);
       }
@@ -596,7 +596,7 @@ window.Scene = (() => {
     setPlate(txt) {
       const c = parts.plateC, g = c.getContext('2d');
       g.clearRect(0, 0, c.width, c.height);
-      g.font = '600 92px "Chakra Petch", sans-serif'; g.fillStyle = '#e9f4ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '600 92px "Archivo", sans-serif'; g.fillStyle = '#e9f4ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(txt, c.width / 2, c.height / 2);
       parts.plate.material.map.needsUpdate = true;
     }
