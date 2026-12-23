@@ -81,18 +81,8 @@ window.CASE = (() => {
     [0.74, 1.0, 'Breaking news: anchor Meera Kapoor has gone missing.']
   ];
   function drawStudioBg(g, w, h, t) {
-    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0d1638'); bg.addColorStop(1, '#05070f'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    // city skyline backdrop
-    g.fillStyle = '#121c44'; for (let i = 0; i < 26; i++) { const bw = w * 0.05, bh = h * (0.18 + ((i * 37) % 11) / 30); g.fillRect(i * w * 0.04, h * 0.62 - bh, bw, bh); }
-    g.fillStyle = 'rgba(255,210,120,.55)'; for (let i = 0; i < 140; i++) { const x = (i * 97) % w, y = h * 0.3 + ((i * 53) % Math.floor(h * 0.3)); g.fillRect(x, y, 2, 3); }
-    const glow = g.createRadialGradient(w * 0.5, h * 0.4, 10, w * 0.5, h * 0.4, w * 0.6); glow.addColorStop(0, 'rgba(95,123,255,.25)'); glow.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    // wall clock (stuck in the recording's real time)
-    const cx = w * 0.84, cy = h * 0.2, r = h * 0.075; const mins = 12 + t * 13; // 6:12 → 6:25
-    g.fillStyle = '#e9e6dd'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = '#222'; g.lineWidth = r * 0.08; g.stroke();
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8); g.lineTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92); g.stroke(); }
-    const ha = ((6 + mins / 60) / 12) * Math.PI * 2 - Math.PI / 2, ma = (mins / 60) * Math.PI * 2 - Math.PI / 2;
-    g.lineWidth = r * 0.1; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ha) * r * 0.5, cy + Math.sin(ha) * r * 0.5); g.stroke();
-    g.lineWidth = r * 0.06; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ma) * r * 0.75, cy + Math.sin(ma) * r * 0.75); g.stroke();
+    g.drawImage(window.ANCHOR.set(w, h), 0, 0, w, h);
+    window.ANCHOR.clock(g, w, h, 12 + t * 13); // wall clock stuck in the recording's real time: 6:12 → 6:25
   }
   function drawDesk(g, w, h, t, withCup = true) {
     const dg = g.createLinearGradient(0, h * 0.7, 0, h); dg.addColorStop(0, '#1d2340'); dg.addColorStop(1, '#0a0c16'); g.fillStyle = dg;
@@ -116,33 +106,54 @@ window.CASE = (() => {
     g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
     const ty = ((t * 7.3) % 1) * h; g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, ty, w, h * 0.012);
   }
-  function drawTape(g, w, h, t) {
+  // The 9 pm bulletin. o.cine = directed camera (opening); otherwise the locked-off wide shot kept on the tape.
+  const SHOTS = [[0, 1.0, 1.06, 0.5, 0.5], [0.235, 1.24, 1.3, 0.46, 0.44], [0.47, 1.42, 1.48, 0.53, 0.42], [0.72, 1.12, 1.55, 0.5, 0.43]];
+  function drawTape(g, w, h, t, o = {}) {
+    const A = window.ANCHOR, line = TAPE_LINES.find(l => t >= l[0] && t < l[1]), sec = t * 16;
+    const last = t > 0.74;
+    if (window.VOICE && !(o.video && o.video.readyState >= 2)) window.VOICE.tapeLine(g.canvas, line ? TAPE_LINES.indexOf(line) : -1);
+    let s = 1, fx = 0.5, fy = 0.5;
+    if (o.cine) { const i = SHOTS.reduce((k, sh, j) => t >= sh[0] ? j : k, 0), sh = SHOTS[i], end = SHOTS[i + 1] ? SHOTS[i + 1][0] : 1, k = (t - sh[0]) / (end - sh[0]), e = i === 3 ? k * k * (3 - 2 * k) : k; s = sh[1] + (sh[2] - sh[1]) * e; fx = sh[3]; fy = sh[4] + (0.5 - sh[4]) * 0; }
+    const vid = o.video && o.video.readyState >= 2 ? o.video : null;
+    g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-fx * w, -fy * h);
+    if (vid) { const k = Math.max(w / vid.videoWidth, h / vid.videoHeight); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(vid, (w - vid.videoWidth * k) / 2, (h - vid.videoHeight * k) / 2, vid.videoWidth * k, vid.videoHeight * k); }
+    else {
     drawStudioBg(g, w, h, t);
-    const line = TAPE_LINES.find(l => t >= l[0] && t < l[1]);
-    if (window.VOICE) window.VOICE.tapeLine(g.canvas, line ? TAPE_LINES.indexOf(line) : -1);
-    const lastBit = t > 0.74, tap = lastBit && t > 0.9;
-    window.Feed && window.Feed.drawPerson(g, w, h, Object.assign({}, meera.looks), { t: t * 25, noBg: true, cx: 0.5, cy: 0.52, r: 0.13, breath: Math.sin(t * 30), sway: Math.sin(t * 8) * 0.4, blink: (t * 25 % 4) < 0.12 ? 1 : 0, gaze: lastBit ? 0 : Math.sin(t * 6) * 0.1, gazeY: 0, stress: lastBit ? 0.35 : 0, sweat: 0, swallow: 0, talk: line ? Math.abs(Math.sin(t * 180)) : 0 });
-    drawDesk(g, w, h, t);
-    if (tap) { g.fillStyle = '#d6a27a'; g.beginPath(); g.ellipse(w * 0.37, h * 0.68 - Math.abs(Math.sin(t * 60)) * h * 0.02, w * 0.02, h * 0.02, 0, 0, 7); g.fill(); }
-    // graphics: bug, LIVE, ticker
-    g.fillStyle = '#2f6bff'; g.fillRect(w * 0.04, h * 0.05, w * 0.12, h * 0.06); txt(g, 'PULSE 24', w * 0.1, h * 0.08, h * 0.034, '#ffffff', F.h, 'center', 800);
-    g.fillStyle = '#d7263d'; g.fillRect(w * 0.17, h * 0.05, w * 0.07, h * 0.06); txt(g, 'LIVE', w * 0.205, h * 0.08, h * 0.034, '#fff', F.h, 'center', 800);
-    g.fillStyle = 'rgba(8,10,20,.92)'; g.fillRect(0, h * 0.92, w, h * 0.08);
-    g.save(); g.beginPath(); g.rect(w * 0.18, h * 0.92, w * 0.82, h * 0.08); g.clip();
-    txt(g, 'MUMBAI 31°C  ·  SENSEX ▲ 212  ·  ARKON INFRA SHARES HALTED  ·  RAIN EXPECTED TONIGHT', w * 0.2 - ((t * 900) % (w * 0.6)), h * 0.96, h * 0.03, '#e8eaf2', F.m, 'left', 500); g.restore();
-    g.fillStyle = '#2f6bff'; g.fillRect(0, h * 0.92, w * 0.18, h * 0.08);
-    const mm = String(12 + Math.floor(t * 13)).padStart(2, '0');
-    txt(g, `6:${mm} PM`, w * 0.09, h * 0.96, h * 0.034, '#ffffff', F.m, 'center', 700);
-    vhs(g, w, h, t);
-    if (line) { g.font = `500 ${h * 0.042}px ${F.b}`; const tw = g.measureText(line[2]).width; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(w / 2 - tw / 2 - 14, h * 0.78, tw + 28, h * 0.065); txt(g, line[2], w / 2, h * 0.8125, h * 0.042, '#fff', F.b, 'center', 500); }
+    const syl = line ? Math.max(0, Math.sin(sec * 17) * 0.6 + Math.sin(sec * 7.3) * 0.5) : 0;
+    A.anchor(g, w, h, { t: sec, talk: Math.min(1, syl), blink: (sec % 3.7) < 0.13 ? 1 : 0, nod: Math.sin(sec * 2.1) * (line ? 1 : 0.3), gaze: last ? 0 : Math.sin(sec * 0.6) * 0.3 });
+    A.desk(g, w, h, true);
+    }
+    g.restore();
+    if (o.cine && !vid) A.lens(g, w, h);
+    A.graphics(g, w, h, t, o.cine ? (t > 0.24 && t < 0.46) : false);
+    if (o.cine && last) { const k = Math.min(1, (t - 0.74) * 12), y = h * 0.775; g.fillStyle = '#d7192d'; g.fillRect(0, y, w * 0.62 * k, h * 0.07); if (k > 0.6) { txt(g, 'BREAKING', w * 0.04, y + h * 0.035, h * 0.042, '#fff', F.h, 'left', 800); g.fillStyle = '#fff'; g.fillRect(w * 0.17, y, w * 0.45, h * 0.07); txt(g, 'PULSE 24 ANCHOR MISSING', w * 0.185, y + h * 0.035, h * 0.04, '#111', F.h, 'left', 800); } }
+    if (o.cine) window.ANCHOR.grain(g, w, h); else vhs(g, w, h, t);
+    if (line) { const sy = o.cine ? h * 0.66 : h * 0.78; g.font = `500 ${h * 0.042}px ${F.b}`; const tw = g.measureText(line[2]).width; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(w / 2 - tw / 2 - 14, sy, tw + 28, h * 0.065); txt(g, line[2], w / 2, sy + h * 0.0325, h * 0.042, '#fff', F.b, 'center', 500); }
   }
-  function drawEmptyChair(g, w, h) {
+  // The anchor chair after the feed came back: k = camera push 0..1
+  function drawEmptyChair(g, w, h, k = 0, raw) {
+    const s = 1 + k * 0.18;
+    g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-w / 2, -h * 0.47);
     drawStudioBg(g, w, h, 1);
-    g.fillStyle = '#141414'; g.beginPath(); g.moveTo(w * 0.42, h * 0.32); g.quadraticCurveTo(w * 0.5, h * 0.28, w * 0.58, h * 0.32); g.lineTo(w * 0.57, h * 0.68); g.lineTo(w * 0.43, h * 0.68); g.fill();
-    g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.52, h * 0.4); g.quadraticCurveTo(w * 0.55, h * 0.55, w * 0.53, h * 0.66); g.stroke(); // dangling lapel mic
-    g.fillStyle = '#111'; g.beginPath(); g.arc(w * 0.53, h * 0.665, 5, 0, 7); g.fill();
-    drawDesk(g, w, h, 1);
-    vhs(g, w, h, 0.3);
+    const cx = w * 0.53, top = h * 0.29, R = h * 0.15;
+    g.save(); g.translate(cx, h * 0.6); g.rotate(0.07); g.translate(-cx, -h * 0.6);
+    const back = new Path2D(); back.moveTo(cx - R * 1.12, top + R * 0.3); back.bezierCurveTo(cx - R * 1.15, top - R * 0.08, cx - R * 0.7, top - R * 0.12, cx, top - R * 0.12); back.bezierCurveTo(cx + R * 0.7, top - R * 0.12, cx + R * 1.15, top - R * 0.08, cx + R * 1.12, top + R * 0.3); back.bezierCurveTo(cx + R * 1.05, top + R * 1.2, cx + R * 0.85, h * 0.55, cx + R * 0.8, h * 0.76); back.lineTo(cx - R * 0.8, h * 0.76); back.bezierCurveTo(cx - R * 0.85, h * 0.55, cx - R * 1.05, top + R * 1.2, cx - R * 1.12, top + R * 0.3); back.closePath();
+    const bg2 = g.createLinearGradient(cx - R, 0, cx + R, 0); bg2.addColorStop(0, '#070708'); bg2.addColorStop(0.3, '#1e1e22'); bg2.addColorStop(0.55, '#2b2b30'); bg2.addColorStop(1, '#0a0a0c'); g.fillStyle = bg2; g.fill(back);
+    g.save(); g.clip(back);
+    [-0.42, 0.42].forEach(dx => { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = R * 0.03; g.beginPath(); g.moveTo(cx + dx * R, top - R * 0.05); g.quadraticCurveTo(cx + dx * R * 1.08, top + R * 1.2, cx + dx * R * 0.9, h * 0.62); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = R * 0.012; g.beginPath(); g.moveTo(cx + dx * R + R * 0.03, top - R * 0.03); g.quadraticCurveTo(cx + dx * R * 1.08 + R * 0.03, top + R * 1.2, cx + dx * R * 0.9 + R * 0.03, h * 0.62); g.stroke(); });
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(cx - R * 1.2, top + R * 0.5, R * 2.4, R * 0.05);
+    const sp = g.createRadialGradient(cx - R * 0.3, top + R * 0.3, 0, cx - R * 0.3, top + R * 0.3, R * 1.2); sp.addColorStop(0, 'rgba(255,240,220,.16)'); sp.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = sp; g.fillRect(cx - R * 1.1, top - R * 0.1, R * 2.2, h);
+    g.restore();
+    g.strokeStyle = 'rgba(140,170,255,.3)'; g.lineWidth = R * 0.025; g.beginPath(); g.moveTo(cx + R * 0.5, top - R * 0.11); g.quadraticCurveTo(cx + R * 1.12, top - R * 0.06, cx + R * 1.1, top + R * 0.4); g.stroke();
+    // armrests
+    g.fillStyle = '#121215'; [-1, 1].forEach(sd => { g.beginPath(); g.roundRect ? g.roundRect(cx + sd * R * 1.12 - R * 0.22, h * 0.58, R * 0.44, R * 0.12, R * 0.05) : g.rect(cx + sd * R * 1.12 - R * 0.22, h * 0.58, R * 0.44, R * 0.12); g.fill(); });
+    // her lapel mic, left hanging over the arm
+    g.strokeStyle = '#050505'; g.lineWidth = Math.max(2, R * 0.018); g.beginPath(); g.moveTo(cx - R * 1.05, h * 0.585); g.bezierCurveTo(cx - R * 1.3, h * 0.62, cx - R * 1.1, h * 0.66, cx - R * 1.2, h * 0.69); g.stroke();
+    g.fillStyle = '#0a0a0a'; g.beginPath(); g.ellipse(cx - R * 1.2, h * 0.695, R * 0.045, R * 0.07, 0.2, 0, 7); g.fill();
+    g.restore();
+    window.ANCHOR.desk(g, w, h, true, raw);
+    g.restore();
+    if (raw) { window.ANCHOR.lens(g, w, h); window.ANCHOR.grain(g, w, h); } else vhs(g, w, h, 0.3);
   }
   function drawParking(g, w, h, t) {
     g.fillStyle = '#0e100f'; g.fillRect(0, 0, w, h);

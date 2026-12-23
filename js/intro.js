@@ -18,14 +18,16 @@ window.BG = (() => {
 
 window.Intro = (() => {
   const K = window.CASE, $ = id => document.getElementById(id);
-  let c, g, t0 = 0, req = null, done = null, castShown = false;
+  let c, g, t0 = 0, req = null, done = null, castShown = false, tv = null;
+  // Real footage: set MEDIA.meera.tape = 'media/meera-tape.mp4' (16 s, 16:9). Graphics and subtitles go on top.
+  const TAPE = window.MEDIA && window.MEDIA.meera && window.MEDIA.meera.tape;
+  if (TAPE) { tv = document.createElement('video'); tv.src = TAPE; tv.muted = true; tv.playsInline = true; tv.preload = 'auto'; }
   const T = { title: 2.4, sting: 4.6, tape: 20.6, glitch: 22.0, nosig: 26.0, chair: 27.2 };
   const caps = [[T.chair, 99, 'Meera Kapoor has not been seen since.']];
 
   function size() { const r = window.devicePixelRatio > 1 ? 1.5 : 1; c.width = Math.round(innerWidth * r); c.height = Math.round(innerHeight * r); }
   function crt(w, h) {
-    g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
-    const v = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, h * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.8)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+        const v = g.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, h * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
   }
   function frame(now) {
     req = requestAnimationFrame(frame);
@@ -43,9 +45,11 @@ window.Intro = (() => {
       g.fillStyle = '#2f6bff'; g.fillRect(0, bh * 0.42, bw * Math.min(1, k * 2.5), bh * 0.16);
       if (k > 0.3) { K.txt(g, 'PULSE 24', bw / 2, bh * 0.5, bh * 0.08, '#ffffff', K.F.h, 'center', 800); K.txt(g, 'NEWS AT NINE', bw / 2, bh * 0.66, bh * 0.035, '#eef0f3', K.F.m, 'center', 700); }
     } else if (t < T.tape) {
-      K.drawTape(g, bw, bh, Math.min(0.999, (t - T.sting) / (T.tape - T.sting)));
+      if (tv && tv.paused && !tv.ended) { tv.muted = !(window.VOICE && window.VOICE.on); tv.play().catch(() => {}); }
+      K.drawTape(g, bw, bh, Math.min(0.999, (t - T.sting) / (T.tape - T.sting)), { cine: true, video: tv });
     } else if (t < T.glitch) {
-      K.drawTape(g, bw, bh, 0.999);
+      K.drawTape(g, bw, bh, 0.999, { cine: true, video: tv });
+      const off = (Math.random() - 0.5) * bw * 0.02; g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(c, bx, by, bw, bh, off, 0, bw, bh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       for (let i = 0; i < 14; i++) { const y = Math.random() * bh, hh = 6 + Math.random() * 40; g.drawImage(c, bx, by + y, bw, hh, (Math.random() - 0.5) * 120, y, bw, hh); }
       g.fillStyle = `rgba(255,255,255,${Math.random() * 0.25})`; g.fillRect(0, 0, bw, bh);
     } else if (t < T.nosig) {
@@ -53,7 +57,7 @@ window.Intro = (() => {
       g.fillStyle = '#000'; g.fillRect(bw * 0.25, bh * 0.4, bw * 0.5, bh * 0.2); K.txt(g, 'NO SIGNAL', bw / 2, bh * 0.5, bh * 0.08, '#fff', K.F.h, 'center', 800);
       const sec = 7 * 60 + 12 + Math.floor((t - T.glitch) * 60); K.txt(g, `21:${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, bw * 0.96, bh * 0.94, bh * 0.035, '#fff', K.F.m, 'right', 700);
     } else {
-      K.drawEmptyChair(g, bw, bh);
+      K.drawEmptyChair(g, bw, bh, Math.min(1, (t - T.nosig) / 9), true);
       g.fillStyle = '#2f6bff'; g.fillRect(bw * 0.04, bh * 0.05, bw * 0.12, bh * 0.06); K.txt(g, 'PULSE 24', bw * 0.1, bh * 0.08, bh * 0.034, '#ffffff', K.F.h, 'center', 800);
       g.fillStyle = '#d7263d'; g.fillRect(bw * 0.17, bh * 0.05, bw * 0.07, bh * 0.06); K.txt(g, 'LIVE', bw * 0.205, bh * 0.08, bh * 0.034, '#fff', K.F.h, 'center', 800);
       K.txt(g, '21:11', bw * 0.96, bh * 0.08, bh * 0.035, '#fff', K.F.m, 'right', 700);
@@ -77,7 +81,7 @@ window.Intro = (() => {
       done = cb; c = $('introcv'); g = c.getContext('2d'); size(); addEventListener('resize', size);
       buildCast(); $('intro').classList.add('on'); t0 = performance.now(); req = requestAnimationFrame(frame);
       $('introskip').onclick = () => { t0 = performance.now() - T.chair * 1000; showCast(); };
-      $('enter').onclick = () => { cancelAnimationFrame(req); $('intro').classList.remove('on'); done && done(); };
+      $('enter').onclick = () => { cancelAnimationFrame(req); tv && tv.pause(); $('intro').classList.remove('on'); done && done(); };
     }
   };
 })();

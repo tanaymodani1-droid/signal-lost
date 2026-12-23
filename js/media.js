@@ -10,5 +10,6 @@ window.MEDIA = {
   kabir: { photo: '', video: '', lines: [], voice: ['audio/kabir-1.mp3', 'audio/kabir-2.mp3', 'audio/kabir-3.mp3'] },
   tanya: { photo: '', video: '', lines: [], voice: ['audio/tanya-1.mp3', 'audio/tanya-2.mp3', 'audio/tanya-3.mp3'] },
   sana: { photo: '', video: '', lines: [], voice: ['audio/sana-1.mp3', 'audio/sana-2.mp3', 'audio/sana-3.mp3'] },
-  meera: { voice: ['audio/meera-1.mp3', 'audio/meera-2.mp3', 'audio/meera-3.mp3', 'audio/meera-4.mp3'] }
+  // tape: a 16-second 16:9 clip of the real anchor reading the four lines (opening broadcast). Leave '' to use the drawn studio.
+  meera: { tape: '', voice: ['audio/meera-1.mp3', 'audio/meera-2.mp3', 'audio/meera-3.mp3', 'audio/meera-4.mp3'] }
 };
