@@ -18,12 +18,12 @@ window.BG = (() => {
 
 window.Intro = (() => {
   const K = window.CASE, $ = id => document.getElementById(id);
-  let c, g, t0 = 0, req = null, done = null, castShown = false, tv = null;
+  let c, g, t0 = 0, req = null, done = null, castShown = false, tv = null, cutDone = false;
   // Real footage: set MEDIA.meera.tape = 'media/meera-tape.mp4' (16 s, 16:9). Graphics and subtitles go on top.
   const TAPE = window.MEDIA && window.MEDIA.meera && window.MEDIA.meera.tape;
   if (TAPE) { tv = document.createElement('video'); tv.src = TAPE; tv.muted = true; tv.playsInline = true; tv.preload = 'auto'; }
-  const T = { title: 2.4, sting: 4.6, tape: 20.6, glitch: 22.0, nosig: 26.0, chair: 27.2 };
-  const caps = [[T.chair, 99, 'Meera Kapoor has not been seen since.']];
+  const T = { title: 2.4, sting: 4.6, tape: 16.2, glitch: 17.2, nosig: 20.6, chair: 21.6 };
+  const caps = [[T.chair + 0.6, T.chair + 3.2, '9:11 pm. The picture comes back.'], [T.chair + 3.4, 99, 'Meera Kapoor has not been seen since.']];
 
   function size() { const r = window.devicePixelRatio > 1 ? 1.5 : 1; c.width = Math.round(innerWidth * r); c.height = Math.round(innerHeight * r); }
   function crt(w, h) {
@@ -48,6 +48,7 @@ window.Intro = (() => {
       if (tv && tv.paused && !tv.ended) { tv.muted = !(window.VOICE && window.VOICE.on); tv.play().catch(() => {}); }
       K.drawTape(g, bw, bh, Math.min(0.999, (t - T.sting) / (T.tape - T.sting)), { cine: true, video: tv });
     } else if (t < T.glitch) {
+      if (!cutDone) { cutDone = true; window.VOICE && window.VOICE.stop(); tv && tv.pause(); }
       K.drawTape(g, bw, bh, 0.999, { cine: true, video: tv });
       const off = (Math.random() - 0.5) * bw * 0.02; g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.5; g.drawImage(c, bx, by, bw, bh, off, 0, bw, bh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       for (let i = 0; i < 14; i++) { const y = Math.random() * bh, hh = 6 + Math.random() * 40; g.drawImage(c, bx, by + y, bw, hh, (Math.random() - 0.5) * 120, y, bw, hh); }
@@ -60,8 +61,9 @@ window.Intro = (() => {
       K.drawEmptyChair(g, bw, bh, Math.min(1, (t - T.nosig) / 9), true);
       g.fillStyle = '#2f6bff'; g.fillRect(bw * 0.04, bh * 0.05, bw * 0.12, bh * 0.06); K.txt(g, 'PULSE 24', bw * 0.1, bh * 0.08, bh * 0.034, '#ffffff', K.F.h, 'center', 800);
       g.fillStyle = '#d7263d'; g.fillRect(bw * 0.17, bh * 0.05, bw * 0.07, bh * 0.06); K.txt(g, 'LIVE', bw * 0.205, bh * 0.08, bh * 0.034, '#fff', K.F.h, 'center', 800);
+      if (t > T.chair + 1.6) K.breaking(g, bw, bh, (t - T.chair - 1.6) * 4, 0.64);
       K.txt(g, '21:11', bw * 0.96, bh * 0.08, bh * 0.035, '#fff', K.F.m, 'right', 700);
-      if (t > T.chair + 3.2 && !castShown) showCast();
+      if (t > T.chair + 6.5 && !castShown) showCast();
     }
     g.restore();
     crt(w, h);

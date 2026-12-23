@@ -3,7 +3,7 @@
 //   Pulse 24's star anchor Meera Kapoor was about to expose the Arkon Infra fraud. Producer Vikram Sethi had taken
 //   ₹2 crore from an Arkon shell company to bury the story. At 5:30 pm he booked Studio A for a "rehearsal" and had
 //   Meera record the whole 9 pm bulletin at 6:00 pm. Meera sensed it. At the very end of the recording she ad-libbed:
-//   "Breaking news: anchor Meera Kapoor has gone missing." She also wrote a warning on her notepad.
+//   "If you're watching this, something has happened to me. It was—" She also wrote a warning on her notepad.
 //   6:30 her make-up came off. 6:48 Vikram texted her from his phone (…4471): "found the Arkon tapes. Archive B2."
 //   6:52 he opened the archive with cameraman Kabir Reddy's keycard (Kabir was outside smoking) and locked her in the
 //   old tape vault. At 7:28 he asked editor Tanya to cut the last 20 seconds of the tape; the render failed.
@@ -75,10 +75,10 @@ window.CASE = (() => {
 
   // ---------- the broadcast tape (t: 0..1, about 25 s) ----------
   const TAPE_LINES = [
-    [0.0, 0.22, 'Good evening. This is Pulse 24 at nine.'],
-    [0.24, 0.46, 'Tonight: the Arkon Infra files.'],
-    [0.48, 0.7, 'Two thousand crore. Gone.'],
-    [0.74, 1.0, 'Breaking news: anchor Meera Kapoor has gone missing.']
+    [0.0, 0.233, 'Good evening. This is Pulse 24 at nine.'],
+    [0.259, 0.44, 'Tonight: the Arkon Infra files.'],
+    [0.466, 0.638, 'Two thousand crore. Gone.'],
+    [0.741, 1.0, 'If you’re watching this, something has happened to me. It was—']
   ];
   function drawStudioBg(g, w, h, t) {
     g.drawImage(window.ANCHOR.set(w, h), 0, 0, w, h);
@@ -107,10 +107,10 @@ window.CASE = (() => {
     const ty = ((t * 7.3) % 1) * h; g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, ty, w, h * 0.012);
   }
   // The 9 pm bulletin. o.cine = directed camera (opening); otherwise the locked-off wide shot kept on the tape.
-  const SHOTS = [[0, 1.0, 1.06, 0.5, 0.5], [0.235, 1.24, 1.3, 0.46, 0.44], [0.47, 1.42, 1.48, 0.53, 0.42], [0.72, 1.12, 1.55, 0.5, 0.43]];
+  const SHOTS = [[0, 1.0, 1.06, 0.5, 0.5], [0.235, 1.24, 1.3, 0.46, 0.44], [0.455, 1.42, 1.48, 0.53, 0.42], [0.66, 1.12, 1.6, 0.5, 0.43]];
   function drawTape(g, w, h, t, o = {}) {
     const A = window.ANCHOR, line = TAPE_LINES.find(l => t >= l[0] && t < l[1]), sec = t * 16;
-    const last = t > 0.74;
+    const last = t > 0.7;
     if (window.VOICE && !(o.video && o.video.readyState >= 2)) window.VOICE.tapeLine(g.canvas, line ? TAPE_LINES.indexOf(line) : -1);
     let s = 1, fx = 0.5, fy = 0.5;
     if (o.cine) { const i = SHOTS.reduce((k, sh, j) => t >= sh[0] ? j : k, 0), sh = SHOTS[i], end = SHOTS[i + 1] ? SHOTS[i + 1][0] : 1, k = (t - sh[0]) / (end - sh[0]), e = i === 3 ? k * k * (3 - 2 * k) : k; s = sh[1] + (sh[2] - sh[1]) * e; fx = sh[3]; fy = sh[4] + (0.5 - sh[4]) * 0; }
@@ -126,9 +126,14 @@ window.CASE = (() => {
     g.restore();
     if (o.cine && !vid) A.lens(g, w, h);
     A.graphics(g, w, h, t, o.cine ? (t > 0.24 && t < 0.46) : false);
-    if (o.cine && last) { const k = Math.min(1, (t - 0.74) * 12), y = h * 0.775; g.fillStyle = '#d7192d'; g.fillRect(0, y, w * 0.62 * k, h * 0.07); if (k > 0.6) { txt(g, 'BREAKING', w * 0.04, y + h * 0.035, h * 0.042, '#fff', F.h, 'left', 800); g.fillStyle = '#fff'; g.fillRect(w * 0.17, y, w * 0.45, h * 0.07); txt(g, 'PULSE 24 ANCHOR MISSING', w * 0.185, y + h * 0.035, h * 0.04, '#111', F.h, 'left', 800); } }
+    if (o.breaking) breaking(g, w, h, o.breaking);
     if (o.cine) window.ANCHOR.grain(g, w, h); else vhs(g, w, h, t);
     if (line) { const sy = o.cine ? h * 0.66 : h * 0.78; g.font = `500 ${h * 0.042}px ${F.b}`; const tw = g.measureText(line[2]).width; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(w / 2 - tw / 2 - 14, sy, tw + 28, h * 0.065); txt(g, line[2], w / 2, sy + h * 0.0325, h * 0.042, '#fff', F.b, 'center', 500); }
+  }
+  // Red BREAKING strap (used over the empty chair). k = 0..1 slide-in.
+  function breaking(g, w, h, k, yy = 0.775) {
+    const y = h * yy, e = Math.min(1, k); g.fillStyle = '#d7192d'; g.fillRect(0, y, w * 0.74 * e, h * 0.075);
+    if (e > 0.6) { txt(g, 'BREAKING', w * 0.04, y + h * 0.0375, h * 0.044, '#fff', F.h, 'left', 800); g.fillStyle = '#fff'; g.fillRect(w * 0.17, y, w * 0.57, h * 0.075); txt(g, 'PULSE 24 ANCHOR MEERA KAPOOR MISSING', w * 0.185, y + h * 0.0375, h * 0.042, '#111', F.h, 'left', 800); }
   }
   // The anchor chair after the feed came back: k = camera push 0..1
   function drawEmptyChair(g, w, h, k = 0, raw) {
@@ -360,7 +365,7 @@ window.CASE = (() => {
   const reveal = [
     { k: '5:30 PM', t: 'Vikram books Studio A, calling it a rehearsal.' },
     { k: '6:00 PM', t: 'Meera records the 9 pm bulletin. She suspects something.' },
-    { k: '6:25 PM', t: 'She ends it with: “Breaking news: anchor Meera Kapoor has gone missing.”' },
+    { k: '6:25 PM', t: 'She ends it with a warning: “If you’re watching this, something has happened to me.”' },
     { k: '6:52 PM', t: 'Using Kabir’s keycard, Vikram locks her in the old vault in B2.' },
     { k: '9:06 PM', t: 'Her warning starts to go out. Vikram cuts the signal from desk 2.' },
     { k: '', t: 'Arkon Infra paid him ₹2 crore to stop her story.', big: true },
@@ -392,5 +397,5 @@ window.CASE = (() => {
     archive: ['Whose card opened this door? Where was he?', 'You open the vault in Act 4.']
   };
 
-  return { F, txt, screenBg, portrait, crew, C, meera, acts, rooms, ev, clues, COLORS, COLORSEQ, PATTERN, LOGO, drawVideo, drawTape, drawEmptyChair, drawStudioBg, locks, doorOf, containers, suspects, tells, claims, claimsTitle, timeline, timelineTitle, timelineReveal, accuse, reveal, finale, endings, briefing, hints };
+  return { F, txt, screenBg, portrait, crew, C, meera, acts, rooms, ev, clues, COLORS, COLORSEQ, PATTERN, LOGO, drawVideo, drawTape, drawEmptyChair, breaking, drawStudioBg, locks, doorOf, containers, suspects, tells, claims, claimsTitle, timeline, timelineTitle, timelineReveal, accuse, reveal, finale, endings, briefing, hints };
 })();
