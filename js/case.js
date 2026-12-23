@@ -14,13 +14,13 @@
 //   channel went on air. Meera is alive.
 // Answers are checked against hashes in answers.js, never stored as text here.
 window.CASE = (() => {
-  const F = { h: '"Archivo", sans-serif', m: '"JetBrains Mono", monospace', b: '"Inter", sans-serif' };
+  const F = { h: '"Barlow Condensed", sans-serif', m: '"IBM Plex Mono", monospace', b: '"Barlow", sans-serif' };
 
   // ---------- drawing helpers ----------
   function txt(g, s, x, y, size, color = '#eef0f3', font = F.h, align = 'left', weight = 600) {
     g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); g.textAlign = 'left';
   }
-  function screenBg(g, w, h, tint = '#f2b544', title) {
+  function screenBg(g, w, h, tint = '#2f6bff', title) {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101317'); gr.addColorStop(1, '#07080a');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.globalAlpha = 0.05; g.fillStyle = '#fff'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); g.globalAlpha = 1;
@@ -34,7 +34,7 @@ window.CASE = (() => {
   }
   function rows(g, w, h, list, x0, y0, lh, size, color = '#d9dde3', hi = {}) {
     list.forEach((r, i) => { const y = y0 + i * lh; const c = hi[i] || color;
-      if (hi[i]) { g.fillStyle = 'rgba(242,181,68,.14)'; g.fillRect(x0 - w * 0.015, y - lh * 0.42, w * 0.92 - x0 + w * 0.03, lh * 0.84); }
+      if (hi[i]) { g.fillStyle = 'rgba(47,107,255,.14)'; g.fillRect(x0 - w * 0.015, y - lh * 0.42, w * 0.92 - x0 + w * 0.03, lh * 0.84); }
       r.forEach((cell, j) => txt(g, cell[0], x0 + cell[1] * w, y, size, c, F.m, cell[2] || 'left', 500)); });
   }
   function photoBg(g, w, h, a = '#3a3833', b = '#0c0c0d') { const r = g.createRadialGradient(w * 0.5, h * 0.42, h * 0.05, w * 0.5, h * 0.5, h * 0.9); r.addColorStop(0, a); r.addColorStop(1, b); g.fillStyle = r; g.fillRect(0, 0, w, h); }
@@ -57,20 +57,20 @@ window.CASE = (() => {
 
   // ---------- acts ----------
   const acts = [
-    { n: 1, name: 'The Scene', mins: 35, goal: 'Search the station. Bag the evidence.' },
+    { n: 1, name: 'The Scene', mins: 35, goal: 'Search the building. Collect evidence.' },
     { n: 2, name: 'The Suspects', mins: 25, goal: 'Watch the interviews. Catch the lies.' },
-    { n: 3, name: 'The Board', mins: 25, goal: 'Break the official story.' },
+    { n: 3, name: 'The Board', mins: 25, goal: 'Prove the official story wrong.' },
     { n: 4, name: 'The Accusation', mins: 20, goal: 'Name who did it. Find Meera.' }
   ];
 
   // ---------- rooms (walked in this order) ----------
   const rooms = [
-    { id: 'studio', name: 'Studio A', tint: 0x5f7bff, accent: '#f2b544' },
-    { id: 'pcr', name: 'Control Room', tint: 0x4fa3ff, accent: '#f2b544' },
-    { id: 'makeup', name: 'Make-up Room', tint: 0xffc48a, accent: '#f2b544' },
-    { id: 'edit', name: 'Edit Suite', tint: 0x8a7bff, accent: '#f2b544' },
-    { id: 'office', name: 'Owner’s Office', tint: 0xffb46b, accent: '#f2b544' },
-    { id: 'archive', name: 'Tape Archive · B2', tint: 0xbfd6ff, accent: '#f2b544' }
+    { id: 'studio', name: 'Studio A', tint: 0xdde4f5, accent: '#2f6bff' },
+    { id: 'pcr', name: 'Control Room', tint: 0xd6e2f2, accent: '#2f6bff' },
+    { id: 'makeup', name: 'Make-up Room', tint: 0xfff0dc, accent: '#2f6bff' },
+    { id: 'edit', name: 'Edit Suite', tint: 0xdcdaf0, accent: '#2f6bff' },
+    { id: 'office', name: 'Owner’s Office', tint: 0xffe9d2, accent: '#2f6bff' },
+    { id: 'archive', name: 'Tape Archive · B2', tint: 0xe9eef3, accent: '#2f6bff' }
   ];
 
   // ---------- the broadcast tape (t: 0..1, about 25 s) ----------
@@ -97,29 +97,42 @@ window.CASE = (() => {
   function drawDesk(g, w, h, t, withCup = true) {
     const dg = g.createLinearGradient(0, h * 0.7, 0, h); dg.addColorStop(0, '#1d2340'); dg.addColorStop(1, '#0a0c16'); g.fillStyle = dg;
     g.beginPath(); g.moveTo(w * 0.12, h * 0.72); g.quadraticCurveTo(w * 0.5, h * 0.66, w * 0.88, h * 0.72); g.lineTo(w * 0.92, h); g.lineTo(w * 0.08, h); g.fill();
-    g.fillStyle = '#f2b544'; g.fillRect(w * 0.3, h * 0.82, w * 0.4, h * 0.012); txt(g, 'PULSE 24', w * 0.5, h * 0.88, h * 0.035, '#cfd6ff', F.h, 'center', 800);
+    g.fillStyle = '#2f6bff'; g.fillRect(w * 0.3, h * 0.82, w * 0.4, h * 0.012); txt(g, 'PULSE 24', w * 0.5, h * 0.88, h * 0.035, '#cfd6ff', F.h, 'center', 800);
     if (withCup) { // coffee: full, poured at 5:50
       g.fillStyle = '#f4f1ea'; g.fillRect(w * 0.7, h * 0.63, w * 0.035, h * 0.075); g.fillStyle = '#3b2416'; g.fillRect(w * 0.703, h * 0.635, w * 0.029, h * 0.012);
       g.fillStyle = '#c4242f'; g.fillRect(w * 0.712, h * 0.632, w * 0.01, h * 0.006);
     }
     g.fillStyle = '#efeae0'; g.save(); g.translate(w * 0.36, h * 0.69); g.rotate(-0.08); g.fillRect(-w * 0.05, -h * 0.025, w * 0.1, h * 0.05); g.restore(); // notepad
   }
+  // Off-air recording look: soft, slightly smeared colour, faint tracking line.
+  let vbuf = null;
+  function vhs(g, w, h, t) {
+    const sw = Math.round(w / 3), sh = Math.round(h / 3);
+    if (!vbuf || vbuf.width !== sw) { vbuf = document.createElement('canvas'); vbuf.width = sw; vbuf.height = sh; }
+    const v = vbuf.getContext('2d'); v.drawImage(g.canvas, 0, 0, g.canvas.width, g.canvas.height, 0, 0, sw, sh);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const W = g.canvas.width, H = g.canvas.height; g.restore();
+    g.drawImage(vbuf, 0, 0, sw, sh, 0, 0, w, h);
+    g.globalAlpha = 0.18; g.globalCompositeOperation = 'screen'; g.drawImage(vbuf, 0, 0, sw, sh, w * 0.004, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+    const ty = ((t * 7.3) % 1) * h; g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, ty, w, h * 0.012);
+  }
   function drawTape(g, w, h, t) {
     drawStudioBg(g, w, h, t);
     const line = TAPE_LINES.find(l => t >= l[0] && t < l[1]);
     const lastBit = t > 0.74, tap = lastBit && t > 0.9;
-    window.Feed && window.Feed.drawPerson(g, w, h, Object.assign({}, meera.looks), { t: t * 25, noBg: true, cx: 0.5, cy: 0.5, r: 0.2, breath: Math.sin(t * 30), sway: Math.sin(t * 8) * 0.4, blink: (t * 25 % 4) < 0.12 ? 1 : 0, gaze: lastBit ? 0 : Math.sin(t * 6) * 0.1, gazeY: 0, stress: lastBit ? 0.35 : 0, sweat: 0, swallow: 0, talk: line ? Math.abs(Math.sin(t * 180)) : 0 });
+    window.Feed && window.Feed.drawPerson(g, w, h, Object.assign({}, meera.looks), { t: t * 25, noBg: true, cx: 0.5, cy: 0.52, r: 0.13, breath: Math.sin(t * 30), sway: Math.sin(t * 8) * 0.4, blink: (t * 25 % 4) < 0.12 ? 1 : 0, gaze: lastBit ? 0 : Math.sin(t * 6) * 0.1, gazeY: 0, stress: lastBit ? 0.35 : 0, sweat: 0, swallow: 0, talk: line ? Math.abs(Math.sin(t * 180)) : 0 });
     drawDesk(g, w, h, t);
     if (tap) { g.fillStyle = '#d6a27a'; g.beginPath(); g.ellipse(w * 0.37, h * 0.68 - Math.abs(Math.sin(t * 60)) * h * 0.02, w * 0.02, h * 0.02, 0, 0, 7); g.fill(); }
     // graphics: bug, LIVE, ticker
-    g.fillStyle = '#f2b544'; g.fillRect(w * 0.04, h * 0.05, w * 0.12, h * 0.06); txt(g, 'PULSE 24', w * 0.1, h * 0.08, h * 0.034, '#160f02', F.h, 'center', 800);
+    g.fillStyle = '#2f6bff'; g.fillRect(w * 0.04, h * 0.05, w * 0.12, h * 0.06); txt(g, 'PULSE 24', w * 0.1, h * 0.08, h * 0.034, '#ffffff', F.h, 'center', 800);
     g.fillStyle = '#d7263d'; g.fillRect(w * 0.17, h * 0.05, w * 0.07, h * 0.06); txt(g, 'LIVE', w * 0.205, h * 0.08, h * 0.034, '#fff', F.h, 'center', 800);
     g.fillStyle = 'rgba(8,10,20,.92)'; g.fillRect(0, h * 0.92, w, h * 0.08);
     g.save(); g.beginPath(); g.rect(w * 0.18, h * 0.92, w * 0.82, h * 0.08); g.clip();
     txt(g, 'MUMBAI 31°C  ·  SENSEX ▲ 212  ·  ARKON INFRA SHARES HALTED  ·  RAIN EXPECTED TONIGHT', w * 0.2 - ((t * 900) % (w * 0.6)), h * 0.96, h * 0.03, '#e8eaf2', F.m, 'left', 500); g.restore();
-    g.fillStyle = '#f2b544'; g.fillRect(0, h * 0.92, w * 0.18, h * 0.08);
+    g.fillStyle = '#2f6bff'; g.fillRect(0, h * 0.92, w * 0.18, h * 0.08);
     const mm = String(12 + Math.floor(t * 13)).padStart(2, '0');
-    txt(g, `6:${mm} PM`, w * 0.09, h * 0.96, h * 0.034, '#160f02', F.m, 'center', 700);
+    txt(g, `6:${mm} PM`, w * 0.09, h * 0.96, h * 0.034, '#ffffff', F.m, 'center', 700);
+    vhs(g, w, h, t);
     if (line) { g.font = `500 ${h * 0.042}px ${F.b}`; const tw = g.measureText(line[2]).width; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(w / 2 - tw / 2 - 14, h * 0.78, tw + 28, h * 0.065); txt(g, line[2], w / 2, h * 0.8125, h * 0.042, '#fff', F.b, 'center', 500); }
   }
   function drawEmptyChair(g, w, h) {
@@ -128,6 +141,7 @@ window.CASE = (() => {
     g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.52, h * 0.4); g.quadraticCurveTo(w * 0.55, h * 0.55, w * 0.53, h * 0.66); g.stroke(); // dangling lapel mic
     g.fillStyle = '#111'; g.beginPath(); g.arc(w * 0.53, h * 0.665, 5, 0, 7); g.fill();
     drawDesk(g, w, h, 1);
+    vhs(g, w, h, 0.3);
   }
   function drawParking(g, w, h, t) {
     g.fillStyle = '#0e100f'; g.fillRect(0, 0, w, h);
@@ -160,7 +174,7 @@ window.CASE = (() => {
       g.fillStyle = '#2f1c10'; g.beginPath(); g.ellipse(w * 0.5, h * 0.27, w * 0.115, h * 0.035, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(210,190,160,.35)'; g.beginPath(); g.ellipse(w * 0.48, h * 0.268, w * 0.06, h * 0.012, 0.2, 0, 7); g.fill();
       g.fillStyle = '#c4242f'; g.beginPath(); g.ellipse(w * 0.43, h * 0.255, w * 0.025, h * 0.01, 0, 0, 7); g.fill();
-      g.fillStyle = '#f2b544'; g.fillRect(w * 0.41, h * 0.48, w * 0.18, h * 0.13); txt(g, 'MEERA', w * 0.5, h * 0.52, h * 0.04, '#160f02', F.m, 'center', 700); txt(g, '5:50 PM', w * 0.5, h * 0.575, h * 0.035, '#160f02', F.m, 'center', 700);
+      g.fillStyle = '#2f6bff'; g.fillRect(w * 0.41, h * 0.48, w * 0.18, h * 0.13); txt(g, 'MEERA', w * 0.5, h * 0.52, h * 0.04, '#ffffff', F.m, 'center', 700); txt(g, '5:50 PM', w * 0.5, h * 0.575, h * 0.035, '#ffffff', F.m, 'center', 700);
       txt(g, 'Full. Stone cold. A skin on top.', w * 0.5, h * 0.92, h * 0.04, '#eef0f3', F.b, 'center', 500); } },
     notepad: { room: 'studio', name: 'Meera’s notepad', tag: 'People', uv: true, art(g, w, h, o = {}) {
       paper(g, w, h, '#fbf7e9'); g.strokeStyle = 'rgba(80,120,200,.25)'; g.lineWidth = 2; for (let y = h * 0.18; y < h * 0.9; y += h * 0.065) { g.beginPath(); g.moveTo(w * 0.1, y); g.lineTo(w * 0.9, y); g.stroke(); }
@@ -196,8 +210,8 @@ window.CASE = (() => {
       hand(g, 'old vault =', w * 0.5, h * 0.36, h * 0.07, '#222', 'center', 0.04); hand(g, 'the year we', w * 0.5, h * 0.5, h * 0.07, '#222', 'center', 0.04); hand(g, 'went on air', w * 0.5, h * 0.64, h * 0.07, '#222', 'center', 0.04); } },
     lanyard: { room: 'pcr', name: 'Keycard on desk 2', tag: 'People', art(g, w, h) {
       photoBg(g, w, h, '#2d2f33'); g.strokeStyle = '#d7263d'; g.lineWidth = 10; g.beginPath(); g.moveTo(w * 0.2, h * 0.1); g.quadraticCurveTo(w * 0.4, h * 0.5, w * 0.5, h * 0.3); g.stroke();
-      g.fillStyle = '#f4f4f2'; g.save(); g.translate(w * 0.56, h * 0.55); g.rotate(-0.12); g.fillRect(-w * 0.17, -h * 0.2, w * 0.34, h * 0.4); g.fillStyle = '#f2b544'; g.fillRect(-w * 0.17, -h * 0.2, w * 0.34, h * 0.08);
-      txt(g, 'PULSE 24 · CREW', 0, -h * 0.16, h * 0.035, '#160f02', F.m, 'center', 700); portrait(g, -w * 0.09, h * 0.02, h * 0.08, 150); txt(g, 'K. REDDY', w * 0.04, -h * 0.01, h * 0.045, '#111', F.h, 'left', 800); txt(g, 'CAMERA', w * 0.04, h * 0.06, h * 0.035, '#555', F.m, 'left', 500); g.restore();
+      g.fillStyle = '#f4f4f2'; g.save(); g.translate(w * 0.56, h * 0.55); g.rotate(-0.12); g.fillRect(-w * 0.17, -h * 0.2, w * 0.34, h * 0.4); g.fillStyle = '#2f6bff'; g.fillRect(-w * 0.17, -h * 0.2, w * 0.34, h * 0.08);
+      txt(g, 'PULSE 24 · CREW', 0, -h * 0.16, h * 0.035, '#ffffff', F.m, 'center', 700); portrait(g, -w * 0.09, h * 0.02, h * 0.08, 150); txt(g, 'K. REDDY', w * 0.04, -h * 0.01, h * 0.045, '#111', F.h, 'left', 800); txt(g, 'CAMERA', w * 0.04, h * 0.06, h * 0.035, '#555', F.m, 'left', 500); g.restore();
       txt(g, 'Found on: DESK 2', w * 0.5, h * 0.92, h * 0.04, '#eef0f3', F.b, 'center', 500); } },
     // MAKE-UP
     phone: { room: 'makeup', name: 'Meera’s phone', tag: 'People', art(g, w, h) {
@@ -206,7 +220,7 @@ window.CASE = (() => {
       txt(g, '6:48 PM', x + pw / 2, y + ph * 0.1, h * 0.03, '#9aa3ae', F.m, 'center', 500); txt(g, 'V', x + pw / 2, y + ph * 0.17, h * 0.05, '#eef0f3', F.h, 'center', 800); txt(g, '+91 ••••• •4471', x + pw / 2, y + ph * 0.23, h * 0.028, '#9aa3ae', F.m, 'center', 500);
       g.fillStyle = '#2a2f38'; g.fillRect(x + pw * 0.1, y + ph * 0.33, pw * 0.8, ph * 0.22);
       ['found the Arkon tapes.', 'Archive B2. Come alone.', 'Don’t tell anyone.'].forEach((l, i) => txt(g, l, x + pw * 0.15, y + ph * (0.38 + i * 0.06), h * 0.028, '#eef0f3', F.b, 'left', 500));
-      g.fillStyle = '#f2b544'; g.fillRect(x + pw * 0.35, y + ph * 0.62, pw * 0.55, ph * 0.07); txt(g, 'on my way', x + pw * 0.62, y + ph * 0.655, h * 0.028, '#160f02', F.b, 'center', 600);
+      g.fillStyle = '#2f6bff'; g.fillRect(x + pw * 0.35, y + ph * 0.62, pw * 0.55, ph * 0.07); txt(g, 'on my way', x + pw * 0.62, y + ph * 0.655, h * 0.028, '#ffffff', F.b, 'center', 600);
       txt(g, 'Read 6:49 PM', x + pw * 0.88, y + ph * 0.73, h * 0.022, '#9aa3ae', F.m, 'right', 500); } },
     schedule: { room: 'makeup', name: 'Make-up schedule', tag: 'Time', art(g, w, h) {
       paper(g, w, h); txt(g, 'MAKE-UP · TODAY', w * 0.5, h * 0.15, h * 0.055, '#222', F.h, 'center', 800);
@@ -217,13 +231,13 @@ window.CASE = (() => {
       txt(g, 'Red lipstick + foundation. Bin emptied at 6 pm.', w * 0.5, h * 0.95, h * 0.035, '#eef0f3', F.b, 'center', 500); } },
     idcard: { room: 'makeup', name: 'Meera’s staff ID', tag: 'Access', art(g, w, h) {
       photoBg(g, w, h, '#2a2d31'); g.save(); g.translate(w / 2, h / 2); g.rotate(-0.08);
-      g.fillStyle = '#fff'; g.fillRect(-w * 0.26, -h * 0.3, w * 0.52, h * 0.6); g.fillStyle = '#f2b544'; g.fillRect(-w * 0.26, -h * 0.3, w * 0.52, h * 0.12);
-      txt(g, 'PULSE 24 · ANCHOR', 0, -h * 0.24, h * 0.04, '#160f02', F.m, 'center', 700); portrait(g, -w * 0.13, h * 0.02, h * 0.11, 350);
+      g.fillStyle = '#fff'; g.fillRect(-w * 0.26, -h * 0.3, w * 0.52, h * 0.6); g.fillStyle = '#2f6bff'; g.fillRect(-w * 0.26, -h * 0.3, w * 0.52, h * 0.12);
+      txt(g, 'PULSE 24 · ANCHOR', 0, -h * 0.24, h * 0.04, '#ffffff', F.m, 'center', 700); portrait(g, -w * 0.13, h * 0.02, h * 0.11, 350);
       txt(g, 'MEERA', w * 0.0, -h * 0.03, h * 0.06, '#111', F.h, 'left', 800); txt(g, 'KAPOOR', w * 0.0, h * 0.05, h * 0.06, '#111', F.h, 'left', 800); txt(g, 'ALL AREAS', w * 0.0, h * 0.15, h * 0.035, '#d7263d', F.m, 'left', 700); g.restore(); } },
     // EDIT SUITE
     files: { room: 'edit', name: 'File browser', tag: 'Time', art(g, w, h) {
       screenBg(g, w, h, '#8a7bff', 'MEDIA · TODAY');
-      rows(g, w, h, [[['NAME', 0.06], ['CREATED', 0.48], ['LENGTH', 0.72]], [['NEWS9_PKG_A.mxf', 0.06], ['18:25', 0.48], ['25:00', 0.72]], [['NEWS9_PKG_A_trim', 0.06], ['19:31', 0.48], ['FAILED', 0.72]], [['weather_gfx', 0.06], ['16:10', 0.48], ['00:40', 0.72]]], w * 0.06, h * 0.3, h * 0.14, h * 0.05, '#d9dde3', { 1: '#f2b544', 2: '#ff6b7a' }); } },
+      rows(g, w, h, [[['NAME', 0.06], ['CREATED', 0.48], ['LENGTH', 0.72]], [['NEWS9_PKG_A.mxf', 0.06], ['18:25', 0.48], ['25:00', 0.72]], [['NEWS9_PKG_A_trim', 0.06], ['19:31', 0.48], ['FAILED', 0.72]], [['weather_gfx', 0.06], ['16:10', 0.48], ['00:40', 0.72]]], w * 0.06, h * 0.3, h * 0.14, h * 0.05, '#d9dde3', { 1: '#2f6bff', 2: '#ff6b7a' }); } },
     editlog: { room: 'edit', name: 'Edit request', tag: 'People', art(g, w, h) {
       screenBg(g, w, h, '#8a7bff', 'CHAT · edit-suite');
       const msgs = [['V', '19:28', 'Cut the last 20 sec of PKG_A.'], ['V', '19:28', 'Don’t ask. Don’t watch it.'], ['Tanya', '19:31', 'Render failed. Will redo.'], ['V', '19:32', 'Leave it. No time.']];
@@ -253,7 +267,7 @@ window.CASE = (() => {
     // TAPE ARCHIVE
     keylog: { room: 'archive', name: 'Archive door log', tag: 'Time', art(g, w, h) {
       screenBg(g, w, h, '#bfd6ff', 'DOOR · B2 ARCHIVE');
-      rows(g, w, h, [[['14:02', 0.06], ['IN', 0.24], ['J. THOMAS', 0.4]], [['18:52', 0.06], ['IN', 0.24], ['K. REDDY', 0.4]], [['18:58', 0.06], ['OUT', 0.24], ['K. REDDY', 0.4]], [['—', 0.06], ['', 0.24], ['no other entries', 0.4]]], w * 0.06, h * 0.32, h * 0.14, h * 0.05, '#d9dde3', { 1: '#f2b544', 2: '#f2b544' }); } },
+      rows(g, w, h, [[['14:02', 0.06], ['IN', 0.24], ['J. THOMAS', 0.4]], [['18:52', 0.06], ['IN', 0.24], ['K. REDDY', 0.4]], [['18:58', 0.06], ['OUT', 0.24], ['K. REDDY', 0.4]], [['—', 0.06], ['', 0.24], ['no other entries', 0.4]]], w * 0.06, h * 0.32, h * 0.14, h * 0.05, '#d9dde3', { 1: '#2f6bff', 2: '#2f6bff' }); } },
     parkcam: { room: 'archive', name: 'CCTV · parking', tag: 'Time', video: 'park', art(g, w, h, o = {}) { drawParking(g, w, h, o.t === undefined ? 0.3 : o.t); } },
     earring: { room: 'archive', name: 'Gold earring', tag: 'Scene', art(g, w, h) {
       photoBg(g, w, h, '#33322f', '#0d0d0c'); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(200,190,170,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
@@ -319,9 +333,9 @@ window.CASE = (() => {
     { id: 't6', text: 'Signal cut from desk two', ico: '✂' }
   ];
   const timelineReveal = [
-    { k: '6:00 PM', t: 'The show is recorded.' },
-    { k: '6:52 PM', t: 'Meera walks into the archive.' },
-    { k: '', t: 'By nine, she was already gone.', big: true }
+    { k: '6:00 PM', t: 'The 9 pm bulletin is recorded early.' },
+    { k: '6:52 PM', t: 'Meera goes down to the archive.' },
+    { k: '', t: 'She was missing before the show even started.', big: true }
   ];
 
   // ---------- accusation (act 4) ----------
@@ -332,16 +346,14 @@ window.CASE = (() => {
     { id: 'why', q: 'Why did the signal cut at 9:07?', opts: [['FAULT', 'A power fault'], ['WARNING', 'Meera’s warning went on air'], ['HACK', 'Hackers'], ['OWNER', 'The owner pulled it']] }
   ];
   const reveal = [
-    { k: '5:30 PM', t: 'Vikram books Studio A for a “rehearsal”.' },
-    { k: '6:00 PM', t: 'Meera records the nine o’clock. She senses something.' },
-    { k: '6:25 PM', t: 'Last line: “Breaking news. Meera Kapoor has gone missing.”' },
-    { k: '6:52 PM', t: 'Kabir’s card. The archive. The old vault slams shut.' },
-    { k: '9:06 PM', t: 'Her warning goes to air. Vikram panics and cuts the signal.' },
-    { k: '', t: 'Arkon paid him two crore to bury her story.', big: true },
-    { k: '', t: 'She is still down there. Find her.', big: true }
+    { k: '5:30 PM', t: 'Vikram books Studio A, calling it a rehearsal.' },
+    { k: '6:00 PM', t: 'Meera records the 9 pm bulletin. She suspects something.' },
+    { k: '6:25 PM', t: 'She ends it with: “Breaking news: anchor Meera Kapoor has gone missing.”' },
+    { k: '6:52 PM', t: 'Using Kabir’s keycard, Vikram locks her in the old vault in B2.' },
+    { k: '9:06 PM', t: 'Her warning starts to go out. Vikram cuts the signal from desk 2.' },
+    { k: '', t: 'Arkon Infra paid him ₹2 crore to stop her story.', big: true },
+    { k: '', t: 'She is still in the building.', big: true }
   ];
-
-  // ---------- finale: find Meera ----------
   const finale = {
     title: 'Find Meera',
     where: [['ROOF', 'Roof'], ['VAULT', 'Old tape vault · B2'], ['PARKING', 'Parking'], ['MAKEUP', 'Make-up room']],
@@ -349,16 +361,15 @@ window.CASE = (() => {
     arrestLabel: 'Arrest'
   };
   const endings = {
-    rescue: { title: 'Back on air.', pts: 300, text: 'The vault opens. Meera squints into the light. Vikram Sethi is led out in handcuffs.' },
-    partial: { title: 'Found. Wrong arrest.', pts: 150, text: 'Meera is safe. But the wrong person is in handcuffs, and Vikram walks out the front door.' },
-    lost: { title: 'No signal.', pts: 0, text: 'Nobody came. Meera spends another night in the dark.' }
+    rescue: { title: 'Case closed', pts: 300, text: 'Police open vault B2 and find Meera alive. Vikram Sethi is arrested.' },
+    partial: { title: 'Meera found, wrong arrest', pts: 150, text: 'Meera is safe, but Vikram Sethi is still free.' },
+    lost: { title: 'Case unsolved', pts: 0, text: 'Your team ran out of tries. Meera was not found tonight.' }
   };
-
   const briefing = [
-    { k: 'PULSE 24 · 9:07 PM', t: 'Every screen went black.', big: true },
-    { k: '', t: 'Four minutes later: an empty chair.' },
-    { k: 'ACT 1', t: 'Search the station. Bag the evidence.', big: true },
-    { k: 'TIP', t: 'Drag to look. Click anything. T = UV light.' }
+    { k: 'Pulse 24 · Tuesday', t: 'The 9 pm news cut out at 9:07.', big: true },
+    { k: '', t: 'When it came back at 9:11, Meera Kapoor was gone.' },
+    { k: 'Act 1', t: 'Search the building and collect evidence.', big: true },
+    { k: 'Tip', t: 'Drag to look around. Click anything you can inspect. T turns on the UV light.' }
   ];
   const hints = {
     studio: ['A screen here logged the moment the signal died.', 'Type it in 24-hour time: four digits.'],

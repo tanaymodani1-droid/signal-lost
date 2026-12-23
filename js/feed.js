@@ -83,36 +83,50 @@ window.Feed = (() => {
     g.fillStyle = '#ff5468'; g.beginPath(); g.arc(cx + (Math.random() - 0.5) * a.glitch * 10, cy, R * (0.14 + a.talk * 0.05), 0, 7); g.fill();
   }
 
+  // A cheap surveillance camera: low resolution, soft focus, harsh top light.
+  let soft = null;
+  function degrade(g, w, h, k) {
+    const sw = Math.max(40, Math.round(w / k)), sh = Math.max(30, Math.round(h / k));
+    if (!soft || soft.width !== sw || soft.height !== sh) { soft = document.createElement('canvas'); soft.width = sw; soft.height = sh; }
+    const sg = soft.getContext('2d'); sg.imageSmoothingEnabled = true; sg.drawImage(g.canvas, 0, 0, w, h, 0, 0, sw, sh);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low'; g.drawImage(soft, 0, 0, sw, sh, 0, 0, w, h);
+    const top = g.createLinearGradient(0, 0, 0, h); top.addColorStop(0, 'rgba(255,250,235,.10)'); top.addColorStop(0.45, 'rgba(0,0,0,0)'); top.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = top; g.fillRect(0, 0, w, h);
+  }
   function cctv(g, w, h, a, label) {
-    // monochrome warm grade
+    degrade(g, w, h, 4);
+    // monochrome grade, slightly green like an old DVR
     const img = g.getImageData(0, 0, w, h), d = img.data;
-    for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; const n = (Math.random() - 0.5) * 26; d[i] = Math.min(255, l * 1.04 + n + 6); d[i + 1] = Math.min(255, l * 0.98 + n + 3); d[i + 2] = Math.min(255, l * 0.86 + n); }
+    for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; const n = (Math.random() - 0.5) * 26; const c = 18 + l * 0.86 + n; d[i] = Math.min(255, c * 0.96); d[i + 1] = Math.min(255, c); d[i + 2] = Math.min(255, c * 0.9); }
     g.putImageData(img, 0, 0);
-    g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+    g.fillStyle = 'rgba(0,0,0,.10)'; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
     if (a.glitch > 0.02) { const y = Math.random() * h; g.drawImage(g.canvas, 0, y, w, 18, (Math.random() - 0.5) * 30 * a.glitch, y, w, 18); }
     const v = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.7)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
-    g.font = `600 ${Math.round(h * 0.035)}px "JetBrains Mono", monospace`; g.textBaseline = 'top';
+    g.font = `500 ${Math.round(h * 0.036)}px "IBM Plex Mono", monospace`; g.textBaseline = 'top';
     g.fillStyle = 'rgba(238,240,243,.85)'; g.fillText(label, w * 0.03, h * 0.035);
-    const ts = new Date(); g.textAlign = 'right'; g.fillText(`${String(ts.getHours()).padStart(2, '0')}:${String(ts.getMinutes()).padStart(2, '0')}:${String(ts.getSeconds()).padStart(2, '0')}`, w * 0.97, h * 0.035); g.textAlign = 'left';
+    const ts = new Date(); g.textAlign = 'right'; g.fillText(`22-12-2026  ${String(ts.getHours()).padStart(2, '0')}:${String(ts.getMinutes()).padStart(2, '0')}:${String(ts.getSeconds()).padStart(2, '0')}`, w * 0.97, h * 0.035); g.textAlign = 'left';
     if (a.rec && (a.t % 1.2) < 0.8) { g.fillStyle = '#ff5468'; g.beginPath(); g.arc(w * 0.035, h * 0.11, h * 0.013, 0, 7); g.fill(); g.fillStyle = 'rgba(238,240,243,.85)'; g.fillText('PLAYBACK', w * 0.055, h * 0.095); }
-    // corner brackets
-    g.strokeStyle = 'rgba(238,240,243,.5)'; g.lineWidth = 2; const m = w * 0.02, k = w * 0.05;
-    [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * k); g.lineTo(x, y); g.lineTo(x + sx * k, y); g.stroke(); });
   }
 
   function subtitle(g, w, h, text) {
     if (!text) return;
-    g.font = `500 ${Math.round(h * 0.048)}px "Inter", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `500 ${Math.round(h * 0.05)}px "Barlow", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(text).width, pad = h * 0.03, y = h * 0.885;
     g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(w / 2 - tw / 2 - pad, y - h * 0.04, tw + pad * 2, h * 0.08);
     g.fillStyle = '#f5f1e8'; g.fillText(text, w / 2, y); g.textAlign = 'left';
   }
 
+  const M = id => (window.MEDIA && window.MEDIA[id]) || {};
+  const imgs = {};
+  function photo(src, cb) { if (imgs[src]) { if (imgs[src].complete) cb(imgs[src]); else imgs[src].addEventListener('load', () => cb(imgs[src])); return; } const im = new Image(); im.onload = () => cb(im); im.src = src; imgs[src] = im; }
+  function cover(g, src, w, h) { const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height; if (!sw || !sh) return false; const k = Math.max(w / sw, h / sh); g.drawImage(src, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k); return true; }
+  let vid = null;
   function start(canvas, opt) {
     stop();
+    const media = M(opt.id); vid = null;
+    if (media.video || (media.lines && media.lines.length)) { vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.src = media.video || media.lines[0]; vid.play().catch(() => {}); }
     const g = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height;
     const L = opt.ai ? null : looks(opt.id, opt.looks || (window.CASE && window.CASE.C[opt.id] && window.CASE.C[opt.id].looks));
-    st = { canvas, line: -1, text: '', shown: '', stress: 0, tStress: 0, talking: false, nextBlink: 1, blink: 0, gaze: 0, gazeY: 0, tGaze: 0, dart: 0, last: performance.now(), t0: performance.now() };
+    st = { id: opt.id, canvas, line: -1, text: '', shown: '', stress: 0, tStress: 0, talking: false, nextBlink: 1, blink: 0, gaze: 0, gazeY: 0, tGaze: 0, dart: 0, last: performance.now(), t0: performance.now() };
     const loop = now => {
       req = requestAnimationFrame(loop);
       if (!document.body.contains(canvas)) return stop();
@@ -128,24 +142,31 @@ window.Feed = (() => {
       if (st.shown.length < st.text.length) st.shown = st.text.slice(0, Math.min(st.text.length, st.shown.length + Math.max(1, Math.round(dt * 38))));
       const talking = st.talking && st.shown.length < st.text.length + 6;
       const a = { t, breath: Math.sin(t * (1.6 + st.stress * 1.4)), sway: Math.sin(t * 0.5) * (0.5 + st.stress * 1.5) + (st.stress > 0.5 ? (Math.random() - 0.5) * 0.6 : 0), blink: st.blink, gaze: st.gaze, gazeY: st.stress > 0.5 ? 0.6 : 0, stress: st.stress, sweat: Math.max(0, st.stress - 0.3) / 0.7, swallow: st.stress > 0.5 ? Math.max(0, Math.sin(t * 2.2)) : 0, talk: talking ? Math.abs(Math.sin(t * 15)) * (0.5 + Math.random() * 0.5) : 0, glitch: opt.ai ? (st.talking ? 0.5 : 0.1) : 0, rec: st.talking };
-      if (opt.ai) drawAI(g, w, h, a); else drawPerson(g, w, h, L, a);
+      if (vid && vid.readyState >= 2) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); cover(g, vid, w, h); } else if (opt.ai) drawAI(g, w, h, a); else { a.cx = 0.52; a.cy = 0.5; a.r = 0.15; drawPerson(g, w, h, L, a); g.fillStyle = '#161616'; g.fillRect(0, h * 0.8, w, h * 0.2); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, h * 0.8, w, 2); }
       cctv(g, w, h, a, opt.label || 'INTERVIEW ROOM · CAM 2');
       subtitle(g, w, h, st.shown);
     };
     req = requestAnimationFrame(loop);
   }
-  function stop() { cancelAnimationFrame(req); req = null; }
-  function say(text, stress) { if (!st) return; st.text = text || ''; st.shown = ''; st.talking = !!text; st.tStress = stress ? 1 : 0; }
+  function stop() { cancelAnimationFrame(req); req = null; if (vid) { vid.pause(); vid.removeAttribute('src'); vid = null; } }
+  function say(text, stress, idx) { if (vid && st) { const ls = M(st.id).lines || []; if (idx != null && ls[idx]) { vid.src = ls[idx]; vid.play().catch(() => {}); } } if (!st) return; st.text = text || ''; st.shown = ''; st.talking = !!text; st.tStress = stress ? 1 : 0; }
   function still(canvas, id, ai, lk) {
     const g = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height;
+    if (M(id).photo) { photo(M(id).photo, im => { cover(g, im, w, h); }); return; }
     const a = { t: 1, breath: 0, sway: 0, blink: 0, gaze: 0, gazeY: 0, stress: 0, sweat: 0, swallow: 0, talk: 0, glitch: 0, rec: false };
     g.save(); g.scale(1, 1);
     // frame the head: draw at 2x and crop
     const off = document.createElement('canvas'); off.width = w * 2; off.height = h * 1.5; const og = off.getContext('2d');
-    if (ai) drawAI(og, off.width, off.height, a); else drawPerson(og, off.width, off.height, looks(id, lk || (window.CASE && window.CASE.C[id] && window.CASE.C[id].looks)), a);
+    if (ai) drawAI(og, off.width, off.height, a); else drawPerson(og, off.width, off.height, looks(id, lk || (window.CASE && window.CASE.C[id] && window.CASE.C[id].looks)), Object.assign(a, { noBg: true }));
+    // backlit silhouette until a real photo is supplied
+    og.globalCompositeOperation = 'source-atop'; og.fillStyle = '#121316'; og.fillRect(0, 0, off.width, off.height);
+    const rim = og.createLinearGradient(off.width * 0.68, 0, off.width * 0.5, 0); rim.addColorStop(0, 'rgba(235,238,245,.55)'); rim.addColorStop(1, 'rgba(235,238,245,0)'); og.fillStyle = rim; og.fillRect(0, 0, off.width, off.height);
+    og.globalCompositeOperation = 'source-over';
+    const bgr = g.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.45, w * 0.8); bgr.addColorStop(0, '#5a5d63'); bgr.addColorStop(1, '#23252a'); g.fillStyle = bgr; g.fillRect(0, 0, w, h);
     g.drawImage(off, off.width * 0.25, off.height * 0.12, off.width * 0.5, off.height * 0.62, 0, 0, w, h);
+    degrade(g, w, h, Math.max(2, w / 80));
     const img = g.getImageData(0, 0, w, h), d = img.data;
-    for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = Math.min(255, l * 1.05 + 6); d[i + 1] = Math.min(255, l * 0.98 + 3); d[i + 2] = l * 0.86; }
+    for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, n = (Math.random() - 0.5) * 22, c = 16 + l * 0.86 + n; d[i] = Math.min(255, c * 0.96); d[i + 1] = Math.min(255, c); d[i + 2] = Math.min(255, c * 0.9); }
     g.putImageData(img, 0, 0); g.restore();
   }
   return { start, stop, say, looks, still, drawPerson };

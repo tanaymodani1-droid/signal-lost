@@ -7,7 +7,7 @@
 <meta name="claude:search" content="No Signal: Off Air is a realistic crime-thriller investigation game for a college fest, played by each team on one laptop. A TV news anchor vanishes after a 9 pm signal blackout. Teams search six 3D rooms of the Pulse 24 TV station, catch lies in suspect interviews, break the official story on an evidence board, accuse the culprit and find the anchor. Organisers run it from a control panel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
 </head>
 <body class="locked">
@@ -18,7 +18,7 @@
 <div id="flash"></div>
 
 <!-- BOOT -->
-<section id="boot" class="screen on">
+<section id="boot" class="screen">
   <div class="boot-inner">
     <div class="boot-mark" aria-hidden="true">
       <svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="66" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 84h40M60 72v12" stroke="currentColor" stroke-width="3"/><g opacity=".9"><rect x="14" y="14" width="13" height="50" fill="#c0c0c0"/><rect x="27" y="14" width="13" height="50" fill="#c0c000"/><rect x="40" y="14" width="13" height="50" fill="#00c0c0"/><rect x="53" y="14" width="13" height="50" fill="#00c000"/><rect x="66" y="14" width="13" height="50" fill="#c000c0"/><rect x="79" y="14" width="13" height="50" fill="#c00000"/><rect x="92" y="14" width="14" height="50" fill="#0000c0"/></g></svg>
@@ -37,18 +37,18 @@
   </header>
   <div class="login-wrap">
     <div class="login-copy">
-      <p class="tag red-tag">Off Air</p>
-      <h1>9:07 pm. Every screen went black.<br><em>Then her chair was empty.</em></h1>
-      <p>Pulse 24’s star anchor read out her own disappearance on live TV. Five people were in the building. One of them is lying.</p>
+      <p class="tag red-tag">Pulse 24 · Tuesday, 9:07 pm</p>
+      <h1>Where is Meera Kapoor?</h1>
+      <p>The Pulse 24 anchor disappeared during the 9 pm news. Five staff were in the building. Your team has one evening to work out what happened and find her.</p>
     </div>
     <form id="loginform" class="panel glass" autocomplete="off">
-      <div class="panel-head"><span>Investigator access</span><span class="led"></span></div>
+      <div class="panel-head"><span>Sign in</span></div>
       <label for="teamcode">Team code</label>
       <input id="teamcode" name="teamcode" maxlength="8" placeholder="e.g. NS-07" spellcheck="false" required>
       <label for="teamname">Team name</label>
       <input id="teamname" name="teamname" maxlength="24" placeholder="e.g. Night Owls" spellcheck="false">
-      <button class="btn big" type="submit">Open the case</button>
-      <p class="tiny">Demo: any code works.</p>
+      <button class="btn big" type="submit">Start</button>
+      <p class="tiny">Your team code is on your case card.</p>
       <div id="scan" aria-hidden="true">
         <div class="scan-ring"></div><div class="scan-line"></div>
         <div id="scantext">Checking credentials</div>
@@ -62,11 +62,11 @@
   <canvas id="introcv"></canvas>
   <div id="introcap"></div>
   <div id="introcast" hidden>
-    <p class="tag">In the building tonight</p>
-    <h2>Five people. One of them took her.</h2>
+    <p class="tag">On shift tonight</p>
+    <h2>Five staff were in the building</h2>
     <div class="cast" id="cast"></div>
     <ol class="phases" id="phases"></ol>
-    <button id="enter" class="btn big">Walk into Pulse 24</button>
+    <button id="enter" class="btn big">Start the investigation</button>
   </div>
   <button id="introskip" class="chip">Skip ▸</button>
 </section>
@@ -210,6 +210,7 @@
 <script src="/js/case.js"></script>
 <script src="/js/answers.js"></script>
 <script src="/js/ship.js"></script>
+<script src="/js/media.js"></script>
 <script src="/js/feed.js"></script>
 <script src="/js/intro.js"></script>
 <script src="/js/investigate.js"></script>

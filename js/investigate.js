@@ -187,7 +187,7 @@ window.Case = (() => {
         if (k === 'C') v = ''; else if (k === '↵') { if (v.length === 4 && !solveLock(id, A.ok('lock:' + id, v))) v = ''; } else if (v.length < 4) v += k;
         const d = el.querySelector('#kpd'); if (d) d.textContent = (v + '____').slice(0, 4); });
     } else if (L.kind === 'pattern') {
-      const el = modal(`${head}<div class="pattern" id="pat"><svg viewBox="0 0 300 300"><polyline id="patline" fill="none" stroke="#f2b544" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i data-p="${i}" style="left:${16.6 + ((i - 1) % 3) * 33.3}%;top:${16.6 + Math.floor((i - 1) / 3) * 33.3}%"></i>`).join('')}</div><div class="row"><button class="btn ghost" id="patclr">Clear</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
+      const el = modal(`${head}<div class="pattern" id="pat"><svg viewBox="0 0 300 300"><polyline id="patline" fill="none" stroke="#2f6bff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i data-p="${i}" style="left:${16.6 + ((i - 1) % 3) * 33.3}%;top:${16.6 + Math.floor((i - 1) / 3) * 33.3}%"></i>`).join('')}</div><div class="row"><button class="btn ghost" id="patclr">Clear</button><button class="btn ghost" data-close>Close</button></div>`, 'lock');
       const pad = el.querySelector('#pat'); let path = [], down = false;
       const pt = i => [50 + ((i - 1) % 3) * 100, 50 + Math.floor((i - 1) / 3) * 100];
       const upd = () => { el.querySelector('#patline').setAttribute('points', path.map(i => pt(i).join(',')).join(' ')); pad.querySelectorAll('i').forEach(d => d.classList.toggle('on', path.includes(+d.dataset.p))); };
@@ -221,7 +221,7 @@ window.Case = (() => {
       const pos = [0, 3, 6];
       const svg = el.querySelector('svg'), R = [130, 95, 60];
       const arc = (r, gap) => { const a0 = (gap * 45 - 90) * Math.PI / 180 + 0.45, a1 = a0 + Math.PI * 2 - 0.9; const p = a => [150 + Math.cos(a) * r, 150 + Math.sin(a) * r]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}`; };
-      const draw = () => { svg.innerHTML = R.map((r, i) => `<path d="${arc(r, pos[i])}" data-r="${i}" fill="none" stroke="#f2b544" stroke-width="14" stroke-linecap="round"/><circle cx="150" cy="150" r="${r}" data-r="${i}" fill="none" stroke="transparent" stroke-width="30"/>`).join('') + '<circle cx="150" cy="150" r="16" fill="#f2b544"/>'; };
+      const draw = () => { svg.innerHTML = R.map((r, i) => `<path d="${arc(r, pos[i])}" data-r="${i}" fill="none" stroke="#2f6bff" stroke-width="14" stroke-linecap="round"/><circle cx="150" cy="150" r="${r}" data-r="${i}" fill="none" stroke="transparent" stroke-width="30"/>`).join('') + '<circle cx="150" cy="150" r="16" fill="#2f6bff"/>'; };
       draw();
       svg.onclick = e => { const r = e.target.dataset && e.target.dataset.r; if (r === undefined) return; pos[+r] = (pos[+r] + 1) % 8; window.SFX.click(); draw(); };
       el.querySelector('#ringok').onclick = () => solveLock(id, A.ok('lock:' + id, pos.join(',')));
@@ -305,7 +305,7 @@ window.Case = (() => {
   }
   function playStatement(s) {
     clearTimeout(playT); const c = $('pulse'); const lis = [...document.querySelectorAll('#slines li')];
-    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); window.Feed.say('', false); return; } window.Feed.say(s.lines[i], !s.ai && K.tells[s.id] === i); i++; playT = setTimeout(next, 3400); };
+    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); window.Feed.say('', false); return; } window.Feed.say(s.lines[i], !s.ai && K.tells[s.id] === i, i); i++; playT = setTimeout(next, 3400); };
     next(); window.SFX.blip();
   }
 

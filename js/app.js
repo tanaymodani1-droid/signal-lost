@@ -24,22 +24,8 @@
       'People in the building ............ 5',
       'Status: CASE OPEN'
     ];
-    (async () => {
-      const log = $('bootlog');
-      for (let i = 0; i < BOOT.length; i++) {
-        const line = BOOT[i];
-        for (let j = 0; j <= line.length; j += 6) { log.textContent = BOOT.slice(0, i).join('\n') + (i ? '\n' : '') + line.slice(0, j); await new Promise(r => setTimeout(r, 8)); }
-        $('bootbar').style.width = ((i + 1) / BOOT.length * 100) + '%';
-        await new Promise(r => setTimeout(r, 110 + Math.random() * 150));
-      }
-      log.textContent = BOOT.join('\n');
-      $('bootgo').hidden = false; $('bootgo').focus();
-    })();
-    $('bootgo').addEventListener('click', () => {
-      window.SFX.init();
-      $('boot').classList.add('out');
-      setTimeout(() => { $('boot').classList.remove('on'); $('login').classList.add('on'); $('teamcode').focus(); }, 1000);
-    });
+    // straight to sign-in: no fake terminal
+    $('boot').classList.remove('on'); $('login').classList.add('on'); setTimeout(() => $('teamcode').focus(), 50);
 
     // ---------- login ----------
     $('loginform').addEventListener('submit', e => {
@@ -52,15 +38,14 @@
       name = sn || `Team ${String(station).padStart(2, '0')}`;
       const scan = $('scan'); scan.classList.add('on');
       window.SFX.init(); window.SFX.scan();
-      $('scantext').textContent = 'Checking credentials';
-      setTimeout(() => { $('scantext').textContent = 'Team code ' + code; }, 900);
+      $('scantext').textContent = 'Signing in…';
       setTimeout(() => {
-        scan.classList.add('ok'); $('scantext').textContent = `Access granted · Team ${String(station).padStart(2, '0')}`;
+        scan.classList.add('ok'); $('scantext').textContent = `Team ${String(station).padStart(2, '0')}`;
         window.SFX.granted();
         document.querySelectorAll('.stname').forEach(el => el.textContent = name);
-      }, 2000);
-      setTimeout(() => { $('login').classList.add('out'); window.SFX.whooshBig(); }, 2900);
-      setTimeout(() => { $('login').classList.remove('on'); window.BG.set(false); window.Intro.play(enter); }, 3700);
+      }, 700);
+      setTimeout(() => { $('login').classList.add('out'); }, 1300);
+      setTimeout(() => { $('login').classList.remove('on'); window.BG.set(false); window.Intro.play(enter); }, 1900);
     });
 
     // ---------- into the station ----------

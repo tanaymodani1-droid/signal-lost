@@ -40,8 +40,8 @@ window.Intro = (() => {
     } else if (t < T.sting) {
       const k = (t - T.title) / (T.sting - T.title);
       g.fillStyle = '#07080b'; g.fillRect(0, 0, bw, bh);
-      g.fillStyle = '#f2b544'; g.fillRect(0, bh * 0.42, bw * Math.min(1, k * 2.5), bh * 0.16);
-      if (k > 0.3) { K.txt(g, 'PULSE 24', bw / 2, bh * 0.5, bh * 0.08, '#160f02', K.F.h, 'center', 800); K.txt(g, 'NEWS AT NINE', bw / 2, bh * 0.66, bh * 0.035, '#eef0f3', K.F.m, 'center', 700); }
+      g.fillStyle = '#2f6bff'; g.fillRect(0, bh * 0.42, bw * Math.min(1, k * 2.5), bh * 0.16);
+      if (k > 0.3) { K.txt(g, 'PULSE 24', bw / 2, bh * 0.5, bh * 0.08, '#ffffff', K.F.h, 'center', 800); K.txt(g, 'NEWS AT NINE', bw / 2, bh * 0.66, bh * 0.035, '#eef0f3', K.F.m, 'center', 700); }
     } else if (t < T.tape) {
       K.drawTape(g, bw, bh, Math.min(0.999, (t - T.sting) / (T.tape - T.sting)));
     } else if (t < T.glitch) {
@@ -54,7 +54,7 @@ window.Intro = (() => {
       const sec = 7 * 60 + 12 + Math.floor((t - T.glitch) * 60); K.txt(g, `21:${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, bw * 0.96, bh * 0.94, bh * 0.035, '#fff', K.F.m, 'right', 700);
     } else {
       K.drawEmptyChair(g, bw, bh);
-      g.fillStyle = '#f2b544'; g.fillRect(bw * 0.04, bh * 0.05, bw * 0.12, bh * 0.06); K.txt(g, 'PULSE 24', bw * 0.1, bh * 0.08, bh * 0.034, '#160f02', K.F.h, 'center', 800);
+      g.fillStyle = '#2f6bff'; g.fillRect(bw * 0.04, bh * 0.05, bw * 0.12, bh * 0.06); K.txt(g, 'PULSE 24', bw * 0.1, bh * 0.08, bh * 0.034, '#ffffff', K.F.h, 'center', 800);
       g.fillStyle = '#d7263d'; g.fillRect(bw * 0.17, bh * 0.05, bw * 0.07, bh * 0.06); K.txt(g, 'LIVE', bw * 0.205, bh * 0.08, bh * 0.034, '#fff', K.F.h, 'center', 800);
       K.txt(g, '21:11', bw * 0.96, bh * 0.08, bh * 0.035, '#fff', K.F.m, 'right', 700);
       if (t > T.chair + 3.2 && !castShown) showCast();
