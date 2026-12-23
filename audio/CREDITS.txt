@@ -1,0 +1,1 @@
+Voices: generated with Kokoro TTS (Apache 2.0, open-weight). Swap any file for a real recording with the same name, or change js/media.js.

@@ -59,7 +59,7 @@
 
 <!-- OPENING BROADCAST -->
 <section id="intro" class="screen">
-  <canvas id="introcv"></canvas>
+  <canvas id="introcv" data-voice="1"></canvas>
   <div id="introcap"></div>
   <div id="introcast" hidden>
     <p class="tag">On shift tonight</p>
@@ -69,6 +69,7 @@
     <button id="enter" class="btn big">Start the investigation</button>
   </div>
   <button id="introskip" class="chip">Skip ▸</button>
+  <button class="chip voicebtn introvoice" data-voicebtn title="Use headphones"><span>Voices off</span></button>
 </section>
 
 <!-- GAME -->
@@ -86,6 +87,7 @@
       <button data-view="accuse" data-act="4"><i>4</i><span>Accuse</span></button>
     </nav>
     <div class="hud-r">
+      <button class="chip voicebtn" data-voicebtn title="Spoken lines. Use headphones."><span>Voices off</span></button>
       <div class="round"><span id="actname">Act 1</span><b id="clock">--:--</b></div>
       <div class="score"><span>Score</span><b id="score">0</b></div>
       <div class="score"><span>Rank</span><b id="rank">—</b></div>
@@ -97,7 +99,10 @@
       <canvas id="shipcv"></canvas>
       <div id="fade"></div>
       <div id="roomname"></div>
+      <div id="crosshair" hidden></div>
+      <div id="walkhelp" hidden></div>
       <div id="tools">
+        <button id="walkbtn" class="tool" title="Walk around (V)"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 22l2-7 3 3v4M9 12l2-4 4 2 2 3M11 8l-1 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Walk</span></button>
         <button id="uvbtn" class="tool" title="UV light (T)"><svg viewBox="0 0 24 24"><path d="M9 2h6v5l-1 2v3h-4V9L9 7z M10 14h4v7h-4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 4l2 2M20 4l-2 2M12 0v1" stroke="currentColor" stroke-width="1.6"/></svg><span>UV</span></button>
         <button id="hintbtn" class="tool" title="Hint (−15)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Hint</span></button>
       </div>
@@ -211,6 +216,7 @@
 <script src="/js/answers.js"></script>
 <script src="/js/ship.js"></script>
 <script src="/js/media.js"></script>
+<script src="/js/voice.js"></script>
 <script src="/js/feed.js"></script>
 <script src="/js/intro.js"></script>
 <script src="/js/investigate.js"></script>

@@ -4,6 +4,11 @@ window.Ship = (() => {
   const T = THREE, K = window.CASE;
   let renderer, scene, camera, composer, bloom, outline = null, grade = null, markers = [], lastHover = null, W = 1, H = 1, canvasEl, running = false, room = null, group = null;
   let yaw = 0, pitch = -0.05, fov = 60, tYaw = 0, tPitch = -0.05, tFov = 60;
+  // first-person walk mode: mouse look (pointer lock) + WASD
+  let solids = []; const blocked = (x, z) => solids.some(b => x > b.min.x - 0.28 && x < b.max.x + 0.28 && z > b.min.z - 0.28 && z < b.max.z + 0.28 && b.min.y < 1.4);
+  let walk = false; const pos = { x: 0, z: 1.2 }, keys = {}; let bob = 0;
+  const locked = () => document.pointerLockElement === canvasEl;
+  const BOUND = { x0: -4.45, x1: 4.45, z0: -5.35, z1: 1.75 };
   let drag = null, hover = null, uv = false, uvLight, uvHit = null, lastT = 0, mouse = new T.Vector2(-9, -9);
   const ray = new T.Raycaster();
   let hots = [], anims = [], uvDecals = [], screens = [], doorParts = null, cb = {}, S = {};
@@ -224,7 +229,7 @@ window.Ship = (() => {
 
   // ---------- props ----------
   function desk(x, z, w, d, ry = 0, mat = M.wood, h = 0.76) {
-    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); g.userData.solid = true;
     box(w, 0.05, d, mat, 0, h, 0, g); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, h, 0.05, M.metal, a * (w / 2 - 0.06), h / 2, b * (d / 2 - 0.06), g));
     box(w - 0.1, 0.4, 0.03, M.dark, 0, h - 0.25, -d / 2 + 0.05, g);
     return g;
@@ -243,7 +248,7 @@ window.Ship = (() => {
   }
   function paperOn(id, w, h, x, y, z, ry) { return screen(id, w, h, x, y, z, ry, { hot: 'ev:' + id, art: K.ev[id].art, glow: false, k: 0.95, res: 400 }); }
   function shelf(x, z, ry, len = 3, seed = 1) {
-    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); g.userData.solid = true;
     for (let i = 0; i < 5; i++) box(len, 0.03, 0.5, M.metal, 0, 0.15 + i * 0.5, 0, g);
     [-1, 1].forEach(a => [-1, 1].forEach(b => box(0.04, 2.4, 0.04, M.metal, a * len / 2, 1.2, b * 0.23, g)));
     let r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
@@ -252,9 +257,9 @@ window.Ship = (() => {
     return g;
   }
   function plant(x, z, s = 1) { const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); group.add(g); const pot = new T.Mesh(new T.CylinderGeometry(0.2, 0.15, 0.4, 16), M.dark); pot.position.y = 0.2; g.add(pot); const lm = new T.MeshStandardMaterial({ color: 0x2f5a32, roughness: 0.8 }); for (let i = 0; i < 9; i++) { const l = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), lm); l.scale.set(0.6, 1.6, 0.25); l.position.set(Math.cos(i) * 0.12, 0.6 + (i % 3) * 0.12, Math.sin(i) * 0.12); l.rotation.set(Math.sin(i) * 0.6, i, Math.cos(i) * 0.5); g.add(l); } return g; }
-  function sofa(x, z, ry, mat = M.leather) { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); box(2, 0.4, 0.85, mat, 0, 0.25, 0, g); box(2, 0.5, 0.2, mat, 0, 0.7, 0.33, g); box(0.2, 0.55, 0.85, mat, -0.95, 0.4, 0, g); box(0.2, 0.55, 0.85, mat, 0.95, 0.4, 0, g); return g; }
+  function sofa(x, z, ry, mat = M.leather) { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); g.userData.solid = true; box(2, 0.4, 0.85, mat, 0, 0.25, 0, g); box(2, 0.5, 0.2, mat, 0, 0.7, 0.33, g); box(0.2, 0.55, 0.85, mat, -0.95, 0.4, 0, g); box(0.2, 0.55, 0.85, mat, 0.95, 0.4, 0, g); return g; }
   function studioCam(x, z, ry) {
-    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g);
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; group.add(g); g.userData.solid = true;
     for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const leg = box(0.04, 1.2, 0.04, M.metal, Math.cos(a) * 0.3, 0.55, Math.sin(a) * 0.3, g); leg.rotation.z = Math.cos(a) * 0.25; leg.rotation.x = -Math.sin(a) * 0.25; }
     box(0.08, 0.5, 0.08, M.metal, 0, 1.2, 0, g); const body = box(0.34, 0.32, 0.6, M.black, 0, 1.55, 0, g);
     const lens = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.3, 18), M.black); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.55, -0.42); g.add(lens);
@@ -270,7 +275,7 @@ window.Ship = (() => {
       // backdrop video wall behind the news desk
       screen('backdrop', 3.4, 1.9, -3.05, 1.75, -5.96, 0, { draw: (g, w, h, t) => K.drawStudioBg(g, w, h, 0.5), fps: 0, glow: true, light: 0x5f7bff, k: 1.0 });
       // curved news desk
-      const dk = new T.Group(); dk.position.set(-3.0, 0, -4.1); group.add(dk);
+      const dk = new T.Group(); dk.position.set(-3.0, 0, -4.1); group.add(dk); dk.userData.solid = true;
       const deskM = new T.MeshStandardMaterial({ color: 0x1d2340, roughness: 0.25, metalness: 0.4 });
       const front = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.95, 40, 1, true, -0.6, 1.2), deskM); front.rotation.y = 0; front.position.set(0, 0.475, -1.1); dk.add(front);
       const top = new T.Mesh(new T.CylinderGeometry(1.68, 1.68, 0.05, 40, 1, false, -0.62, 1.24), new T.MeshStandardMaterial({ color: 0xe9e6e0, roughness: 0.2, metalness: 0.1 })); top.position.set(0, 0.97, -1.1); dk.add(top);
@@ -297,7 +302,7 @@ window.Ship = (() => {
       for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) screen('mw' + r + c, 1.0, 0.58, -4.3 + c * 1.07, 2.5 - r * 0.66, -5.96, 0, { draw: feeds[(r * 3 + c) % 4], glow: false, k: 0.9, res: 256 });
       monitor('playout', 1.7, 1.0, 3.4, 2.15, -5.96, 0, { hot: 'ev:playout', art: K.ev.playout.art, light: 0x4fa3ff });
       // console desk with four positions
-      const con = new T.Group(); con.position.set(0, 0, -3.3); group.add(con);
+      const con = new T.Group(); con.position.set(0, 0, -3.3); group.add(con); con.userData.solid = true;
       box(8.6, 0.78, 0.9, M.dark, 0, 0.39, 0, con); const slope = box(8.6, 0.05, 0.7, M.black, 0, 0.86, -0.05, con); slope.rotation.x = 0.25;
       for (let i = 0; i < 4; i++) { const x = -3.2 + i * 2.15; for (let k = 0; k < 14; k++) box(0.06, 0.02, 0.06, new T.MeshBasicMaterial({ color: new T.Color([0x2f6bff, 0x4fa3ff, 0x3ddc97, 0xff5468][(k + i) % 4]).multiplyScalar(1.6), toneMapped: false }), x - 0.6 + (k % 7) * 0.2, 0.9, -0.15 + Math.floor(k / 7) * 0.15, con);
         decal((g, w, h) => { g.fillStyle = '#2f6bff'; g.fillRect(0, 0, w, h); K.txt(g, 'DESK ' + (i + 1), w / 2, h / 2, h * 0.6, '#ffffff', K.F.m, 'center', 800); }, 0.4, 0.1, x, 0.6, -3.3 + 0.46, 0, { k: 0.9 }); chair(x, -2.4, 0); }
@@ -337,7 +342,7 @@ window.Ship = (() => {
       paperOn('schedule', 1.3, 0.85, -3.0, 1.75, -5.96, 0);
       screen('chartc', 1.3, 0.8, 4.96, 1.75, -2.6, -Math.PI / 2, { hot: 'clue:chart', art: K.clues.chart.art, glow: false, k: 0.95, res: 400 });
       // Meera's locker (colour lock)
-      const lk = new T.Group(); lk.position.set(3.4, 0, -5.6); group.add(lk);
+      const lk = new T.Group(); lk.position.set(3.4, 0, -5.6); group.add(lk); lk.userData.solid = true;
       box(0.7, 2.0, 0.5, new T.MeshStandardMaterial({ color: 0x6b7680, roughness: 0.5, metalness: 0.6 }), 0, 1.0, 0, lk);
       const ld = box(0.66, 1.9, 0.04, new T.MeshStandardMaterial({ color: 0x8a96a0, roughness: 0.4, metalness: 0.7 }), 0, 1.0, 0.27, lk); for (let i = 0; i < 6; i++) box(0.4, 0.02, 0.01, M.trim, 0, 1.6 - i * 0.05, 0.02, ld);
       lk.add(decal((g, w, h) => { K.txt(g, 'M. KAPOOR', w / 2, h / 2, h * 0.5, '#111', K.F.m, 'center', 700); }, 0.4, 0.08, 0, 1.75, 0.3, 0, {}));
@@ -352,7 +357,7 @@ window.Ship = (() => {
       monitor('editlog', 0.95, 0.56, -4.75, 1.22, -2.8, Math.PI / 2, { hot: 'ev:editlog', art: K.ev.editlog.art, light: 0x8a7bff, stand: 0.12 });
       monitor('tape', 2.1, 1.2, -2.6, 1.85, -5.96, 0, { hot: 'ev:tape', draw: (g, w, h, t) => K.drawTape(g, w, h, (t * 0.04) % 1), fps: 10, light: 0x5f7bff });
       // server rack with blinking lights
-      const rk = new T.Group(); rk.position.set(4.5, 0, -4.6); group.add(rk); box(0.8, 2.1, 0.9, M.black, 0, 1.05, 0, rk);
+      const rk = new T.Group(); rk.position.set(4.5, 0, -4.6); group.add(rk); rk.userData.solid = true; box(0.8, 2.1, 0.9, M.black, 0, 1.05, 0, rk);
       const leds = []; for (let i = 0; i < 24; i++) { const l = box(0.03, 0.02, 0.01, new T.MeshBasicMaterial({ color: new T.Color(i % 3 ? 0x3ddc97 : 0x2f6bff).multiplyScalar(2), toneMapped: false }), -0.5 + 0.08 * (i % 6) + 0.2, 0.4 + Math.floor(i / 6) * 0.45, 0.46, rk); leds.push(l); }
       anims.push(t => leds.forEach((l, i) => l.visible = Math.sin(t * (2 + i % 5) + i) > -0.3));
       sofa(4.2, -1.4, -Math.PI / 2, M.fabric); plant(4.4, 0.6, 1);
@@ -497,8 +502,9 @@ window.Ship = (() => {
     shell(Object.assign({}, def, ROOMDEF[id], { st, locked: !(S.unlocked && S.unlocked[K.doorOf[id]]) }));
     B[id]();
     placeMarkers(); shadowize();
+    group.updateMatrixWorld(true); solids = group.children.filter(o => o.userData.solid).map(o => new T.Box3().setFromObject(o));
     if (S.unlocked && S.unlocked[K.doorOf[id]]) setDoor(true, true);
-    yaw = tYaw = 0; pitch = tPitch = -0.05; fov = tFov = 60;
+    yaw = tYaw = 0; pitch = tPitch = -0.05; fov = tFov = 60; pos.x = 0; pos.z = 1.2;
   }
   function setDoor(open, instant) {
     if (!doorParts) return;
@@ -514,8 +520,22 @@ window.Ship = (() => {
     return hit ? { id: hit.object.userData.hot, point: hit.point } : null;
   }
   function bind() {
-    canvasEl.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch, moved: 0 }; canvasEl.setPointerCapture(e.pointerId); });
+    document.addEventListener('pointerlockchange', () => { cb.walk && cb.walk(walk, locked()); });
+    document.addEventListener('mousemove', e => {
+      if (!walk || !locked()) return;
+      tYaw = yaw = yaw - e.movementX * 0.0022 * (fov / 60); tPitch = pitch = Math.max(-1.2, Math.min(1.1, pitch - e.movementY * 0.0022 * (fov / 60)));
+      mouse.set(0, 0); const r = canvasEl.getBoundingClientRect(); const p = pick(r.left + r.width / 2, r.top + r.height / 2); hover = p ? p.id : null; cb.hover && cb.hover(hover, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    canvasEl.addEventListener('mousedown', e => {
+      if (!walk) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!locked()) { canvasEl.requestPointerLock(); return; }
+      const r = canvasEl.getBoundingClientRect(); const p = pick(r.left + r.width / 2, r.top + r.height / 2);
+      if (p && cb.pick) { document.exitPointerLock(); cb.pick(p.id); }
+    }, true);
+    canvasEl.addEventListener('pointerdown', e => { if (walk) return; drag = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch, moved: 0 }; canvasEl.setPointerCapture(e.pointerId); });
     canvasEl.addEventListener('pointermove', e => {
+      if (walk) return;
       const r = canvasEl.getBoundingClientRect();
       mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
@@ -523,11 +543,14 @@ window.Ship = (() => {
       const p = pick(e.clientX, e.clientY); hover = p ? p.id : null; canvasEl.style.cursor = drag && drag.moved > 4 ? 'grabbing' : hover ? 'zoom-in' : 'grab';
       cb.hover && cb.hover(hover, e.clientX, e.clientY);
     });
-    canvasEl.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && d.moved < 6) { const p = pick(e.clientX, e.clientY); if (p && cb.pick) cb.pick(p.id); } });
+    canvasEl.addEventListener('pointerup', e => { if (walk) return; const d = drag; drag = null; if (d && d.moved < 6) { const p = pick(e.clientX, e.clientY); if (p && cb.pick) cb.pick(p.id); } });
     canvasEl.addEventListener('pointerleave', () => { hover = null; cb.hover && cb.hover(null); });
     canvasEl.addEventListener('wheel', e => { e.preventDefault(); tFov = Math.max(28, Math.min(70, tFov + e.deltaY * 0.03)); }, { passive: false });
+    addEventListener('keyup', e => { keys[e.code] = false; });
+    addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     addEventListener('keydown', e => {
       if (!running || /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return;
+      if (walk && locked()) { keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); return; }
       if (e.key === 'ArrowLeft') tYaw = Math.min(1.45, tYaw + 0.25); if (e.key === 'ArrowRight') tYaw = Math.max(-1.45, tYaw - 0.25);
       if (e.key === 'ArrowUp') tPitch = Math.min(0.45, tPitch + 0.15); if (e.key === 'ArrowDown') tPitch = Math.max(-0.6, tPitch - 0.15);
     });
@@ -541,7 +564,12 @@ window.Ship = (() => {
     const dt = Math.min(0.05, clockT.getDelta()), t = clockT.elapsedTime;
     yaw += (tYaw - yaw) * Math.min(1, dt * 7); pitch += (tPitch - pitch) * Math.min(1, dt * 7); fov += (tFov - fov) * Math.min(1, dt * 7);
     camera.fov = fov; camera.updateProjectionMatrix();
-    camera.position.set(Math.sin(t * 0.4) * 0.01, 1.6 + Math.sin(t * 0.7) * 0.008, 1.2);
+    if (walk && locked()) {
+      const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), sd = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+      const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.2 : 1.9) * dt, mv = Math.hypot(f, sd);
+      if (mv) { const nx = (-Math.sin(yaw) * f + Math.cos(yaw) * sd) / mv, nz = (-Math.cos(yaw) * f - Math.sin(yaw) * sd) / mv; const tx = Math.max(BOUND.x0, Math.min(BOUND.x1, pos.x + nx * sp)), tz = Math.max(BOUND.z0, Math.min(BOUND.z1, pos.z + nz * sp)); if (!blocked(tx, pos.z)) pos.x = tx; if (!blocked(pos.x, tz)) pos.z = tz; bob += dt * 9; }
+    }
+    camera.position.set(pos.x + Math.sin(t * 0.4) * 0.01, 1.6 + Math.sin(t * 0.7) * 0.008 + (walk ? Math.sin(bob) * 0.025 : 0), pos.z);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
     if (doorParts) { doorParts.open += (doorParts.target - doorParts.open) * Math.min(1, dt * 3); doorParts.dl.position.x = -0.55 - doorParts.open * 1.05; doorParts.dr.position.x = 0.55 + doorParts.open * 1.05; }
     anims.forEach(f => f(t, dt));
@@ -572,7 +600,14 @@ window.Ship = (() => {
     if (composer) { composer.setSize(W, H); bloom.resolution.set(W, H); if (outline) outline.setSize(W, H); }
   }
 
+  function setWalk(on) {
+    walk = !!on; for (const k in keys) keys[k] = false;
+    if (walk) { canvasEl.requestPointerLock(); }
+    else { if (locked()) document.exitPointerLock(); pos.x = 0; pos.z = 1.2; tYaw = Math.max(-1.45, Math.min(1.45, Math.atan2(Math.sin(yaw), Math.cos(yaw)))); yaw = tYaw; tPitch = Math.max(-0.6, Math.min(0.45, pitch)); }
+    cb.walk && cb.walk(walk, locked());
+  }
   return {
+    setWalk, walking: () => walk,
     init(el, callbacks) {
       if (renderer) return; canvasEl = el; cb = callbacks || {};
       renderer = new T.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });

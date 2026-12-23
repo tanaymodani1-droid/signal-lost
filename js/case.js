@@ -119,6 +119,7 @@ window.CASE = (() => {
   function drawTape(g, w, h, t) {
     drawStudioBg(g, w, h, t);
     const line = TAPE_LINES.find(l => t >= l[0] && t < l[1]);
+    if (window.VOICE) window.VOICE.tapeLine(g.canvas, line ? TAPE_LINES.indexOf(line) : -1);
     const lastBit = t > 0.74, tap = lastBit && t > 0.9;
     window.Feed && window.Feed.drawPerson(g, w, h, Object.assign({}, meera.looks), { t: t * 25, noBg: true, cx: 0.5, cy: 0.52, r: 0.13, breath: Math.sin(t * 30), sway: Math.sin(t * 8) * 0.4, blink: (t * 25 % 4) < 0.12 ? 1 : 0, gaze: lastBit ? 0 : Math.sin(t * 6) * 0.1, gazeY: 0, stress: lastBit ? 0.35 : 0, sweat: 0, swallow: 0, talk: line ? Math.abs(Math.sin(t * 180)) : 0 });
     drawDesk(g, w, h, t);

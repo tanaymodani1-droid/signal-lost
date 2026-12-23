@@ -53,7 +53,7 @@ window.Case = (() => {
     }
     view = v;
     document.querySelectorAll('#views > .view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
-    if (v === 'scene') { window.Ship.start(); } else window.Ship.stop();
+    if (v === 'scene') { window.Ship.start(); } else { if (window.Ship.walking && window.Ship.walking()) window.Ship.setWalk(false); window.Ship.stop(); }
     ({ scene: renderScene, suspects: renderSuspects, board: renderBoard, accuse: renderAccuse })[v]();
     hud(); window.SFX.click();
   }
@@ -113,7 +113,7 @@ window.Case = (() => {
     const m = $('modal'); m.className = 'modal ' + cls; m.querySelector('.modal-in').innerHTML = html; m.hidden = false;
     return m.querySelector('.modal-in');
   }
-  function closeModal() { $('modal').hidden = true; cancelAnimationFrame(animReq); animReq = null; }
+  function closeModal() { $('modal').hidden = true; cancelAnimationFrame(animReq); animReq = null; window.VOICE && window.VOICE.stop(); }
   function inspect(id, fromDrawer) {
     const e = K.ev[id];
     const first = !G.found[id];
@@ -127,7 +127,7 @@ window.Case = (() => {
       ${id === 'microscope' ? '<label class="slider">Temp <input type="range" id="tempr" min="-40" max="20" step="10" value="-40"></label>' : ''}
       ${e.video ? '<button class="btn ghost" id="playbtn">❚❚</button><input type="range" id="scrub" min="0" max="1000" value="0" class="scrub">' : ''}
       </span><button class="btn" data-close>Close</button></div></div>`, 'wide');
-    const c = el.querySelector('#inspc'), g = c.getContext('2d');
+    const c = el.querySelector('#inspc'), g = c.getContext('2d'); c.dataset.voice = '1';
     const o = { flipped: false, uv: !!G.uv[id], temp: -40, t: 0 };
     let playing = true, t0 = performance.now();
     const draw = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); if (e.video) { K.drawVideo(g, w, h, o.t, e.video); } else e.art(g, w, h, o); };
@@ -150,11 +150,11 @@ window.Case = (() => {
   function clue(key) {
     if (key === 'logo') {
       const el = modal(`<div class="insp"><div class="insp-art sq"><canvas id="inspc" width="600" height="600"></canvas></div><div class="insp-bar"><b>${esc(K.clues.logo.name)}</b><span class="insp-tools"></span><button class="btn" data-close>Close</button></div></div>`);
-      const c = el.querySelector('#inspc'), g = c.getContext('2d'); g.fillStyle = '#06121c'; g.fillRect(0, 0, 600, 600); window.Ship.drawLogo(g, 600, 600);
+      const c = el.querySelector('#inspc'), g = c.getContext('2d'); c.dataset.voice = '1'; g.fillStyle = '#06121c'; g.fillRect(0, 0, 600, 600); window.Ship.drawLogo(g, 600, 600);
     } else if (key === 'pattern') {
       const seen = window.Ship.uv || G.uv.pattern;
       const el = modal(`<div class="insp"><div class="insp-art sq"><canvas id="inspc" width="600" height="600"></canvas></div><div class="insp-bar"><b>${esc(K.clues.pattern.name)}</b><span class="insp-tools">${seen ? '' : '<span class="uvhint">◉ Just smudges. Try UV.</span>'}</span><button class="btn" data-close>Close</button></div></div>`);
-      const c = el.querySelector('#inspc'), g = c.getContext('2d'); g.fillStyle = '#05070c'; g.fillRect(0, 0, 600, 600);
+      const c = el.querySelector('#inspc'), g = c.getContext('2d'); c.dataset.voice = '1'; g.fillStyle = '#05070c'; g.fillRect(0, 0, 600, 600);
       for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(200,220,255,.05)'; g.beginPath(); g.arc(Math.random() * 600, Math.random() * 600, 10 + Math.random() * 40, 0, 7); g.fill(); }
       if (seen) { G.uv.pattern = true; save(); window.Ship.drawPattern(g, 600, 600); }
     } else if (K.clues[key] && K.clues[key].art) {
@@ -230,7 +230,7 @@ window.Case = (() => {
 
   // ---------- evidence drawer ----------
   function drawer(open) {
-    const d = $('evdrawer'); d.classList.toggle('on', open);
+    const d = $('evdrawer'); d.classList.toggle('on', open); if (open && document.pointerLockElement) document.exitPointerLock();
     if (!open) return;
     d.querySelector('.ev-grid').innerHTML = EVIDS.map(id => { const f = G.found[id]; return `<button class="evc ${f ? '' : 'missing'}" data-ev="${id}" ${f ? '' : 'disabled'}><canvas data-thumb="${id}" width="240" height="150"></canvas><span>${f ? esc(K.ev[id].name) : '?'}</span><em>${esc(K.rooms.find(r => r.id === K.ev[id].room).name)}</em></button>`; }).join('');
     d.querySelectorAll('[data-thumb]').forEach(c => { const id = c.dataset.thumb; if (!G.found[id]) return; thumb(c, id); });
@@ -245,6 +245,13 @@ window.Case = (() => {
     modal(`<p class="tag">Hint · −15</p><h3 class="hinttxt">${esc(lines[lvl])}</h3><button class="btn" data-close>Got it</button>`, 'lock');
   }
 
+  function onWalk(on, lockedNow) {
+    $('walkbtn').classList.toggle('on', on);
+    $('crosshair').hidden = !(on && lockedNow);
+    const h = $('walkhelp'); h.hidden = !on;
+    h.innerHTML = lockedNow ? '<b>W A S D</b> walk · <b>Shift</b> run · <b>Click</b> inspect · <b>Esc</b> free the mouse' : '<b>Click the room</b> to keep walking · <button class="chip" id="walkoff">Stop walking</button>';
+    const off = h.querySelector('#walkoff'); if (off) off.onclick = () => window.Ship.setWalk(false);
+  }
   // ================= ACT 2 · SUSPECTS =================
   let susSel = 'vikram', playT = null;
   function renderSuspects() {
@@ -305,7 +312,7 @@ window.Case = (() => {
   }
   function playStatement(s) {
     clearTimeout(playT); const c = $('pulse'); const lis = [...document.querySelectorAll('#slines li')];
-    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); window.Feed.say('', false); return; } window.Feed.say(s.lines[i], !s.ai && K.tells[s.id] === i, i); i++; playT = setTimeout(next, 3400); };
+    let i = 0; const next = () => { lis.forEach((l, j) => l.classList.toggle('speaking', j === i)); if (c) c.dataset.active = i; if (i >= s.lines.length) { if (c) delete c.dataset.active; lis.forEach(l => l.classList.remove('speaking')); window.Feed.say('', false); return; } window.Feed.say(s.lines[i], !s.ai && K.tells[s.id] === i, i); i++; playT = setTimeout(next, 3900); };
     next(); window.SFX.blip();
   }
 
@@ -347,7 +354,7 @@ window.Case = (() => {
   function snap(r) { const s = document.createElement('div'); s.className = 'snap'; s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = r.top + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 700); }
   function watchFake() {
     const el = modal(`<div class="insp"><div class="insp-art"><canvas id="inspc" width="960" height="600"></canvas></div><div class="insp-bar"><span class="chip tag">Footage</span><b>The 9 pm tape</b><span class="insp-tools"><button class="btn ghost" id="playbtn">❚❚</button><input type="range" id="scrub" min="0" max="1000" value="0" class="scrub"></span><button class="btn" data-close>Close</button></div></div>`, 'wide');
-    const c = el.querySelector('#inspc'), g = c.getContext('2d'); let t = 0, playing = true, t0 = performance.now();
+    const c = el.querySelector('#inspc'), g = c.getContext('2d'); c.dataset.voice = '1'; let t = 0, playing = true, t0 = performance.now();
     const loop = now => { if (!c.isConnected || $('modal').hidden) return; animReq = requestAnimationFrame(loop); if (playing) { t = ((now - t0) / 16000) % 1; el.querySelector('#scrub').value = t * 1000; } K.drawVideo(g, 960, 600, t, 'tape'); };
     animReq = requestAnimationFrame(loop);
     el.querySelector('#playbtn').onclick = ev => { playing = !playing; ev.target.textContent = playing ? '❚❚' : '▶'; t0 = performance.now() - t * 16000; };
@@ -470,6 +477,7 @@ window.Case = (() => {
   function bind() {
     $('acts').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); });
     $('roomstrip').addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b && b.dataset.room !== G.room) enterRoom(b.dataset.room); });
+    $('walkbtn').addEventListener('click', () => { window.Ship.setWalk(!window.Ship.walking()); window.SFX.click(); });
     $('uvbtn').addEventListener('click', () => { window.Ship.setUV(!window.Ship.uv); $('uvbtn').classList.toggle('on', window.Ship.uv); $('v-scene').classList.toggle('uvmode', window.Ship.uv); window.SFX.click(); });
     $('hintbtn').addEventListener('click', hint);
     $('evbtn').addEventListener('click', () => drawer(!$('evdrawer').classList.contains('on')));
@@ -481,6 +489,7 @@ window.Case = (() => {
       if (!G || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
       if (e.key === 'Escape') { closeModal(); drawer(false); }
       if ((e.key === 't' || e.key === 'T') && view === 'scene') $('uvbtn').click();
+      if ((e.key === 'v' || e.key === 'V') && view === 'scene') $('walkbtn').click();
       if ((e.key === 'e' || e.key === 'E')) $('evbtn').click();
     });
     addEventListener('resize', () => { if (view === 'board') drawStrings(); });
@@ -493,7 +502,7 @@ window.Case = (() => {
       G = prev && prev.station === station ? prev : fresh(station, name);
       G.name = name; save();
       setTimeout(() => window.Scene && window.Scene.pause && window.Scene.pause(true), 600);
-      window.Ship.init($('shipcv'), { pick: onPick, hover: onHover, uv: onUV });
+      window.Ship.init($('shipcv'), { pick: onPick, hover: onHover, uv: onUV, walk: onWalk });
       window.Ship.load(G.room, { unlocked: G.unlocked, open: G.open, uv: G.uv, found: G.found });
       bind();
       show(['scene', 'suspects', 'board', 'accuse'][G.act - 1] || 'scene');

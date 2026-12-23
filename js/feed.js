@@ -148,8 +148,8 @@ window.Feed = (() => {
     };
     req = requestAnimationFrame(loop);
   }
-  function stop() { cancelAnimationFrame(req); req = null; if (vid) { vid.pause(); vid.removeAttribute('src'); vid = null; } }
-  function say(text, stress, idx) { if (vid && st) { const ls = M(st.id).lines || []; if (idx != null && ls[idx]) { vid.src = ls[idx]; vid.play().catch(() => {}); } } if (!st) return; st.text = text || ''; st.shown = ''; st.talking = !!text; st.tStress = stress ? 1 : 0; }
+  function stop() { cancelAnimationFrame(req); req = null; if (window.VOICE) window.VOICE.stop(); if (vid) { vid.pause(); vid.removeAttribute('src'); vid = null; } }
+  function say(text, stress, idx) { if (window.VOICE) { if (text && st && idx != null) window.VOICE.play(st.id, idx); else if (!text) window.VOICE.stop(); } if (vid && st) { const ls = M(st.id).lines || []; if (idx != null && ls[idx]) { vid.src = ls[idx]; vid.play().catch(() => {}); } } if (!st) return; st.text = text || ''; st.shown = ''; st.talking = !!text; st.tStress = stress ? 1 : 0; }
   function still(canvas, id, ai, lk) {
     const g = canvas.getContext('2d', { willReadFrequently: true }), w = canvas.width, h = canvas.height;
     if (M(id).photo) { photo(M(id).photo, im => { cover(g, im, w, h); }); return; }
